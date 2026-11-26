@@ -9,7 +9,10 @@ function asIsOpen(){const d=$('#dlg');return d.open&&d.dataset.as=='1'}
 /* askQ calls this after each answer so the sheet updates too (online answers arrive later) */
 function asRef(){render();if(asIsOpen())asDraw()}
 function asText(t){return E(String(t)).replace(/\n/g,'<br>')}
-function asOpen(){const d=$('#dlg');d.dataset.as='1';asDraw();if(!d.open)d.showModal();setTimeout(()=>{const i=$('#as-q');if(i)i.focus()},80)}
+/* on phones, open without the keyboard so the whole sheet (and its close button) stays visible */
+const asFine=()=>matchMedia('(pointer:fine)').matches;
+function asOpen(){const d=$('#dlg');d.dataset.as='1';asDraw();if(!d.open)d.showModal();if(asFine())setTimeout(()=>{const i=$('#as-q');if(i)i.focus()},80)}
+function asClose(e){if(e){e.preventDefault();e.stopPropagation()}const i=$('#as-q');if(i)i.blur();$('#dlg').close()}
 
 /* ---------- answer formatting ---------- */
 const AS_AMT=/((?:UGX|USD)\s?-?\d+(?:,\d{3})*(?:\.\d+)?(?:\s?[KMkm]\b)?|\$\s?[\d,]+(?:\.\d+)?[KMkm]?|-?\d+(?:\.\d+)?%)/;
@@ -38,19 +41,22 @@ function asFmt(r0){const r=asMask(xq(String(r0))),L=r.split('\n').map(x=>x.trim(
  return h+out.join('')}
 
 /* ---------- the sheet ---------- */
-const AS_SUG=[['wallet','Can I afford '+xa(1e5)+'?'],['calendar','How was my week?'],['target','Why is my safe to spend this?'],['clock','Who owes me money?'],['star','Who is my best client?'],['trend-down','Will I make it to month end?']];
+const AS_SUG=[['wallet','Can I afford '+xa(1e5)+'?'],['calendar','How was my week?'],['target','Why is my safe to spend this?'],['clock','Who owes me money?'],['chart','Show my spending as a chart'],['star','Who is my best client?'],['trend-down','Will I make it to month end?']];
 function asClear(){chat.length=0;asRef()}
 function asDraw(){const d=$('#dlg'),a=aic(),on=a.on&&localStorage.getItem(AIK)&&navigator.onLine,L=[...chat].reverse(),nm=S.set.name?E(S.set.name.split(' ')[0]):'',
  last=L.length?L[L.length-1][0]:'',sug=AS_SUG.filter(([,q])=>q!=last),
  btn=(i,q)=>`<button type=button class=qac onclick="asSend('${q.replace(/'/g,"\\'")}')">${ic(i)}${E(q)}</button>`;
  d.innerHTML=`<div class=ash><span class=asav>${ic('sparkle')}</span><div style="flex:1;min-width:0"><b class=asn>Aris</b><span class=ass><i class="asd${on?' on':''}"></i>${on?'Online · Claude':'Offline · from your records'}</span></div>
- ${L.length?`<button type=button class=asx aria-label="New chat" title="New chat" onclick="asClear()">${ic('edit')}</button>`:''}<button type=button class=asx aria-label=Close onclick=dlg.close()>✕</button></div>
+ ${L.length?`<button type=button class=asx aria-label="New chat" title="New chat" onclick="asClear()">${ic('edit')}</button>`:''}<button type=button class=asx aria-label=Close onclick="asClose(event)">✕</button></div>
  <div class=asl id=as-l>${L.length?L.map(([q,r])=>{const w=r=='Thinking…',t=w?'':asTone(xq(String(r)));return`<div class="asb me">${asText(q)}</div><div class=asr><span class=asm>${ic('sparkle')}</span><div class="asb ai${t?' t-'+t:''}">${w?'<span class=asw><i></i><i></i><i></i></span>':asFmt(r)}</div></div>`}).join('')
   :`<div class=ase><span class=asav style="width:56px;height:56px;border-radius:18px">${ic('sparkle')}</span><h3>Hi${nm?' '+nm:''}, I am Aris</h3><p>Ask about your money or work, or what a word in the app means.</p><div class=asg>${sug.slice(0,4).map(([i,q])=>btn(i,q)).join('')}</div></div>`}</div>
  ${L.length?`<div class="qacs asc">${sug.map(([i,q])=>btn(i,q)).join('')}</div>`:''}
- <form class=asf onsubmit="const i=this.q;asSend(i.value);i.value='';return false"><input id=as-q name=q placeholder="Ask Aris…" autocomplete=off enterkeyhint=send autofocus><button class=p aria-label="Send">${ic('out')}</button></form>`;
+ <form class=asf onsubmit="const i=this.q;asSend(i.value);i.value='';return false"><input id=as-q name=q placeholder="Ask Aris…" autocomplete=off enterkeyhint=send><button class=p aria-label="Send">${ic('out')}</button></form>`;
  const l=$('#as-l');if(l){l.scrollTop=l.scrollHeight;requestAnimationFrame(()=>{l.scrollTop=l.scrollHeight})}}
-function asSend(q){q=String(q||'').trim();if(!q)return;askQ(q);if(asIsOpen()){asDraw();setTimeout(()=>{const i=$('#as-q');if(i)i.focus()},30)}}
+function asSend(q){q=String(q||'').trim();if(!q)return;askQ(q);if(asIsOpen()){asDraw();if(asFine())setTimeout(()=>{const i=$('#as-q');if(i)i.focus()},30)}}
 /* forget the "assistant" marker when the sheet closes, so other pop-ups are not mistaken for it */
 $('#dlg').addEventListener('close',()=>{delete $('#dlg').dataset.as});
 {const b=$('#afab');if(b)b.innerHTML=ic('sparkle')}
+/* tap outside the sheet closes it; keep the sheet above the on-screen keyboard */
+$('#dlg').addEventListener('click',e=>{if(asIsOpen()&&e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)asClose()}});
+if(window.visualViewport){const vv=()=>document.documentElement.style.setProperty('--vvh',visualViewport.height+'px');visualViewport.addEventListener('resize',vv);vv()}

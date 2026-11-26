@@ -48,7 +48,7 @@ const STG={profile:['Profile & Preferences',o=>profPg()+(o['Kind of work (option
 V.more=()=>{const o=stSects();
  if(stg&&STG[stg])return`<div class=top style="margin-bottom:12px"><button class=s onclick="stGo('')">‹ Settings</button><b>${STG[stg][0]}</b><span style="width:70px"></span></div>`+STG[stg][1](o);
  const nm=(S.set.name||'').trim(),on=navigator.onLine,sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),
- R=[['cur','c','Currency',S.set.cur=='USD'?'USD':'UGX'],['acc','w','Accounts & balances',''],['home','h','Screen layouts',''],['sec','l','Security & PIN',lkS?'On':'Off'],['cats','t','Categories & sources',''],['docs','d','Documents',''],['bak','b','Backup & Export',bkTxt()],['about','i','About KiraVault','']];
+ R=[['cur','c','Currency',S.set.cur=='USD'?'USD':'UGX'],['acc','w','Accounts & balances',''],['home','h','Screen layouts',''],['sec','l','Security & PIN',lkS?'On':'Off'],['cats','t','Categories & sources',''],['docs','d','Documents',''],['bak','b','Backup & Export',bkTxt()],['sync','b','Cloud sync',typeof syTxt=='function'?syTxt():''],['about','i','About KiraVault',typeof APP_VER!='undefined'?'v'+APP_VER:'']];
  return`<h1>Settings</h1>${bkBanner()}<div class="card pf" onclick="stGo('profile')"><div class=av>${E((nm[0]||'K').toUpperCase())}</div><div style="flex:1"><b style="font-size:17px">${E(nm||'Your name')}</b><br><small>Profile &amp; preferences</small></div><em>›</em></div>`
  +`<div class="card stp">${R.map(([k,i,l,v])=>`<div class=sr onclick="stGo('${k}')"><i><svg viewBox="0 0 24 24">${SI2[i]}</svg></i><b>${l}</b><small ${k=='cur'?'data-nocur=1':''}>${v}</small><em>›</em></div>`).join('')}</div>`
  +`<div class="card offc"><div class=top><b>${on?'🟢 Online':'🟠 Offline'} · works either way</b></div><small>Everything is saved on this device and nothing is sent anywhere.${sw?' The app is stored for offline use.':' Open it once online to store it for offline use.'}</small></div>`};
@@ -251,6 +251,7 @@ let aCx={};
 function ans(q){const l=q.toLowerCase().replace(/[’`]/g,"'").trim(),T=toks(l),A=aCore(),nums=aNums(l),ent=aFind(l);let rec=null,dur=0,m;
  {const st=typeof aSmall=='function'?aSmall(q,l):null;if(typeof st=='string')return st;if(st&&st.rest)return st.pre+ans(st.rest)}
  {const ex=typeof aExplain=='function'?aExplain(l):null;if(ex)return ex}
+ {const ch=typeof aChart=='function'?aChart(l):null;if(ch)return ch}
  for(const[re,k]of REC)if(re.test(l)){rec=k;break}
  if((m=l.match(/\bfor (?:the next |next |another )?(\d{1,3}) (day|week|month)s?\b/)))dur=+m[1]*PD[m[2][0]];
  const has=(...w)=>w.some(x=>fz(T,x)),past=/\b(spent|did i spend|have i spent|how much (did|have) i|paid|did i pay|earned|received|did i (earn|make|get))\b/.test(l),
@@ -284,7 +285,7 @@ function ans(q){const l=q.toLowerCase().replace(/[’`]/g,"'").trim(),T=toks(l),
  if(ent)return say('ent',aEnt(ent,A),{ent});
  if(nums.length&&l.length<28)return say('buy',aBuy(A,nums[0],null),{a:nums[0]});
  return`I did not quite catch that. ${HELP}`}
-function AQ(q,a){const a0=xq(String(a)),c=/^Yes, but|^Careful|^Not quite|^Around/.test(a0)?'amber':/^(Yes|You can already|You should|You are welcome|Hello)/.test(a0)?'green':/^(Not safely|No\b|Not for|Not at|Not in)/.test(a0)?'red':'blue',[b,i]=AT[c],t=HM?a0.replace(/UGX\s*-?[\d,]+(\.\d+)?[KMkm]?/g,'UGX ••••').replace(/\d{1,3}(,\d{3})+/g,'••••'):a0,[h,...r]=t.split('\n');
+function AQ(q,a){const a0=xq(String(a).replace(/^\[\[chart\]\]\{.*?\}\n?/,'')),c=/^Yes, but|^Careful|^Not quite|^Around/.test(a0)?'amber':/^(Yes|You can already|You should|You are welcome|Hello)/.test(a0)?'green':/^(Not safely|No\b|Not for|Not at|Not in)/.test(a0)?'red':'blue',[b,i]=AT[c],t=HM?a0.replace(/UGX\s*-?[\d,]+(\.\d+)?[KMkm]?/g,'UGX ••••').replace(/\d{1,3}(,\d{3})+/g,'••••'):a0,[h,...r]=t.split('\n');
  return C(c,b,`<small>${E(q)}</small><div style="display:flex;gap:10px;margin-top:4px"><span style="color:var(--${c});font-weight:800;min-width:14px">${i}</span><div><b>${E(h)}</b>${r.length?`<div class=ans>${E(r.join('\n'))}</div>`:''}</div></div>`)}
 
 

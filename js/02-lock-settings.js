@@ -42,7 +42,7 @@ const lockCard=()=>`<h3>App lock</h3><div class=card><small>${lkS?'PIN lock is <
 const MORE0=V.more;
 V.more=()=>MORE0()
  .replace('<h1>Settings</h1>','<h1>Settings</h1>'+bkBanner())
- .replace('<button class=p onclick=bak()>Share backup</button>','<button class=p onclick=bak()>Share backup</button><button onclick="bak(1)">Save as file</button>')
+ .replace('<button class=p onclick=bak()>Share backup</button>','<button class=p onclick=bakNow()>Back up now</button><button onclick=bak()>Share backup</button><button onclick="bak(1)">Save as file</button>')
  .replace('JSON backups from the Android app.</small></div>','JSON backups from the Android app.</small><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">'+pstTxt()+'</div>')
  .replace('<h3>About KiraVault</h3>',`<h3>Export and reminders</h3><div class=card><small>Open your data in Excel or Google Sheets, or send it to your accountant. Open the .ics file on your phone and choose Calendar to get bill alerts. Export it again after adding or paying bills.</small><div class=row style="justify-content:flex-start;flex-wrap:wrap"><button class=p onclick=expCsv()>⬇ Export CSV</button><button onclick=ics()>📅 Bill reminders (.ics)</button></div></div>${lockCard()}${memCard()}<h3>About KiraVault</h3>`);
 

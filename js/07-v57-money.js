@@ -41,12 +41,18 @@ function xq(s){return xr()&&!tinU()?s.replace(/"([^"]*?)\b(\d+(?:\.\d+)?)(k|m)\b
 function AML(){return xr()&&!tinU()?'Amount in USD (e.g. 25, 1.5k)':'Amount (25k, 1.5m, 150,000)'}
 function aiCur(){const r=xr();return r?` The user sees money in US dollars at ${r} UGX = 1 USD: convert and answer in USD. Amounts the user types are ${tinU()?'UGX unless they write $ or USD':'USD unless they write UGX'}.`:''}
 
-/* live exchange rate from open.er-api.com (free, no key, refreshed daily).
-   Only the public USD rate table is downloaded; nothing about you is sent. */
+/* live exchange rate. Free sources, no key; only the public USD rate table is downloaded, nothing about you is sent.
+   1st: currency-api (fawazahmed0), mid-market rate updated daily, close to what Google shows.
+   2nd (fallback): open.er-api.com, also daily but often lower for UGX.
+   Free sources give a daily rate, not a minute-by-minute one. Checked every 3 hours while the app is open. */
 let rlTry=0;
-async function rateLive(force){if(!navigator.onLine)return;const L=S.set.rl;if(!force&&((L&&Date.now()-L.ts<12*36e5)||Date.now()-rlTry<6e4))return;rlTry=Date.now();
- try{const j=await fetch('https://open.er-api.com/v6/latest/USD',{cache:'no-store'}).then(r=>r.json()),r=Math.round(j&&j.rates&&j.rates.UGX);if(!(r>100))return;
-  S.set.rl={r,ts:Date.now(),on:(j.time_last_update_unix||0)*1000};const mine=+S.set.rate||0,pc=mine?Math.round(Math.abs(r-mine)/mine*1000)/10:0,R=n=>n.toLocaleString('en-US');
+const RSRC=[['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',j=>[j.usd&&j.usd.ugx,Date.parse(j.date)],'currency-api'],
+ ['https://latest.currency-api.pages.dev/v1/currencies/usd.json',j=>[j.usd&&j.usd.ugx,Date.parse(j.date)],'currency-api'],
+ ['https://open.er-api.com/v6/latest/USD',j=>[j.rates&&j.rates.UGX,(j.time_last_update_unix||0)*1000],'open.er-api.com']];
+async function rateGet(){for(const[u,f,src]of RSRC){try{const j=await fetch(u,{cache:'no-store'}).then(r=>r.json()),[v,on]=f(j),r=Math.round(v);if(r>100)return{r,on:on||Date.now(),src}}catch(e){}}return null}
+async function rateLive(force){if(!navigator.onLine)return;const L=S.set.rl;if(!force&&((L&&Date.now()-L.ts<3*36e5)||Date.now()-rlTry<6e4))return;rlTry=Date.now();
+ try{const g=await rateGet();if(!g)return;const r=g.r;
+  S.set.rl={r,ts:Date.now(),on:g.on,src:g.src};const mine=+S.set.rate||0,pc=mine?Math.round(Math.abs(r-mine)/mine*1000)/10:0,R=n=>n.toLocaleString('en-US');
   if(S.set.rauto&&r!==mine){S.set.rate=r;if(mine&&pc>=.5&&S.set.cur=='USD')rateNote('rx:'+td(),`Exchange rate updated: 1 USD = UGX ${R(r)}`,`It was UGX ${R(mine)} (${r>mine?'▲':'▼'} ${pc}%). Amounts in USD now use the new rate.`)}
   else if(!S.set.rauto&&mine&&pc>=2&&S.set.cur=='USD')rateNote('ro:'+Math.round(r/25),`Your exchange rate is ${pc}% off`,`You use 1 USD = UGX ${R(mine)}. Today it is about UGX ${R(r)}. Tap to update it.`);
   save()}catch(e){}}
@@ -54,13 +60,13 @@ async function rateLive(force){if(!navigator.onLine)return;const L=S.set.rl;if(!
 function rateNote(k,t,b){S.set.rn=[{k,d:td(),t,b,c:'i',a:'r'},...(S.set.rn||[]).filter(x=>x.k!=k)].slice(0,3)}
 function rateUse(){const L=S.set.rl;if(!L)return;S.set.rate=L.r;dcur=null;save();showOk(`Rate set to 1 USD = UGX ${L.r.toLocaleString('en-US')}.`)}
 function rateAuto(on){S.set.rauto=on?1:0;save();if(on)rateLive(1)}
-function rateCard(){const L=S.set.rl,stale=!L||Date.now()-L.ts>12*36e5;if(stale&&navigator.onLine)setTimeout(()=>rateLive(),50);
+function rateCard(){const L=S.set.rl,stale=!L||Date.now()-L.ts>3*36e5||!L.src;if(stale&&navigator.onLine)setTimeout(()=>rateLive(),50);
  const mine=+S.set.rate||0,off=L&&mine?Math.round((mine-L.r)/L.r*1000)/10:0;
- return`<div class=card><small style="display:block">Today's rate (online)</small>${L?`<b style="display:block;font-size:18px;margin:4px 0">1 USD = UGX ${L.r.toLocaleString('en-US')}</b><small style="display:block">Updated ${fm(new Date(L.on||L.ts).toLocaleDateString('sv'))}${mine&&Math.abs(off)>=.5?` · your rate is ${Math.abs(off)}% ${off>0?'higher':'lower'}`:mine?' · matches your rate':''}</small>
+ return`<div class=card><small style="display:block">Today's rate (online)</small>${L?`<b style="display:block;font-size:18px;margin:4px 0">1 USD = UGX ${L.r.toLocaleString('en-US')}</b><small style="display:block">Daily rate for ${fm(new Date(L.on||L.ts).toLocaleDateString('sv'))}${L.src?' · '+E(L.src):''} · checked ${new Date(L.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}${mine&&Math.abs(off)>=.5?` · your rate is ${Math.abs(off)}% ${off>0?'higher':'lower'}`:mine?' · matches your rate':''}</small>
  <div class=row style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px">${mine!==L.r?`<button class="s p" onclick="rateUse()">Use this rate</button>`:''}<button class=s onclick="rateLive(1).then(render)">Refresh</button></div>`:`<small style="display:block;margin-top:4px">${navigator.onLine?'Checking today’s rate…':'Connect to the internet to see today’s rate.'}</small>`}
  <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type=checkbox style="width:auto" ${S.set.rauto?'checked':''} onchange="rateAuto(this.checked)">Update my rate automatically when online</label>
  <small style="display:block;margin-top:6px">${S.set.rauto?'You get an alert when the rate changes.':'If your rate drifts more than 2% from today’s, you get an alert.'} Only the rate is downloaded; none of your data leaves this device.</small></div>`}
-setTimeout(()=>{if(S.set.cur=='USD'||S.set.rauto)rateLive()},2000);addEventListener('online',()=>{if(S.set.cur=='USD'||S.set.rauto)rateLive()});
+setTimeout(()=>{if(S.set.cur=='USD'||S.set.rauto)rateLive(!(S.set.rl&&S.set.rl.src))},2000);addEventListener('online',()=>{if(S.set.cur=='USD'||S.set.rauto)rateLive()});
 
 /* ---------- v57: Cash Trail (freelance pipeline) ---------- */
 /* stages: lined up (not started) → in progress → delivered, waiting for money → paid.
@@ -148,3 +154,4 @@ function cliEarn(){const A={},g=n=>A[n]||(A[n]={e:0,sal:0,n:0,o:0,first:''}),fst
   const c=g(n);c.e+=t.amt;if(t.cat=='Salary')c.sal+=t.amt;fst(c,t.date)});
  return A}
 function cliLine(n){const c=cliEarn()[n||'No client'];if(!c||!c.e)return'nothing received yet';return`earned ${sh(c.e)}${c.first?' since '+new Date(c.first+'T00:00').toLocaleDateString('en',{month:'short',year:'numeric'}):''}`}
+setInterval(()=>{if(S.set.cur=='USD'||S.set.rauto)rateLive()},30*6e4);
