@@ -9,18 +9,19 @@ function safeRows(){const s=sm(),e=me(),ym=td().slice(0,7),P=S.cm.filter(c=>c.st
  goals=S.gl.filter(g=>g.mo&&g.saved<g.target).map(g=>{const dn=S.tx.filter(t=>t.gid==g.id&&(t.date||'').slice(0,7)==ym).reduce((x,t)=>x+t.amt,0);return{g,v:Math.max(Math.min(g.mo,g.target-g.saved)-dn,0),dn}}).filter(x=>x.v>0);
  return{s,bills:grp('Bills'),debts:grp('Debt'),sav:grp('Savings'),goals}}
 function safeOpen(){const{s,bills,debts,sav,goals}=safeRows(),e=me(),t=td(),[y,m]=t.split('-').map(Number),dl=dim(y,m-1)-+t.slice(8)+1,mon=new Date(t+'T00:00').toLocaleString('en',{month:'long'}),
- neg=s.short>0,line=(l,v,sub,c)=>`<div class=top style="margin-top:8px;gap:10px;align-items:baseline"><span style="min-width:0"><b>${l}</b>${sub?`<small style="display:block">${sub}</small>`:''}</span><b style="white-space:nowrap${c?';color:var(--'+c+')':''}">${v}</b></div>`,
- grp=(title,L,why)=>L.length?`<div style="margin-top:14px"><div class=top><small><b>− ${title}</b>${tip(why)}</small><small><b>${sh(L.reduce((u,c)=>u+rem(c),0))}</b></small></div>${L.map(c=>line(E(c.title),F(rem(c)),c.due?(dd(c.due)<0?`<span class=r>overdue since ${fm(c.due)}</span>`:'due '+fm(c.due)):'no due date')).join('')}</div>`:'';
+ neg=s.short>0,line=(l,v,sub)=>`<div class=sfi><span><b>${l}</b>${sub?`<small>${sub}</small>`:''}</span><em>${v}</em></div>`,
+ blk=(col,title,tot,why,body)=>`<div class=sfg style="--c:${col}"><div class=sfh><b>${title}</b>${why?tip(why):''}<span></span><strong>${tot}</strong></div>${body}</div>`,
+ grp=(title,L,why,col)=>L.length?blk(col,title,'−'+sh(L.reduce((u,c)=>u+rem(c),0)),why,L.map(c=>line(E(c.title),F(rem(c)),c.due?(dd(c.due)<0?`<span class=r>overdue since ${fm(c.due)}</span>`:'due '+fm(c.due)):'no due date')).join('')):'';
  const d=$('#dlg');d.innerHTML=`<form class=kf onsubmit="return false"><div class=kh><h3>${neg?'Why you are short':'Why this is safe to spend'}</h3><button type=button class=kx aria-label=Close onclick=dlg.close()>✕</button></div><div class=kb style="display:block">
  <div style="padding:14px;border-radius:16px;background:color-mix(in srgb,var(--${neg?'red':'green'}) 13%,transparent)"><small>${neg?'Short by':'Safe to spend'}</small><b style="display:block;font-size:28px;letter-spacing:-.02em;color:var(--${neg?'red':'green'})">UGX ${F(neg?s.short:s.safe)}</b><small>${neg?`Your commitments for ${mon} are more than the money you have.`:`About <b>UGX ${sh(s.safe/dl)} a day</b> for the ${dl} day${dl>1?'s':''} left in ${mon}.`}</small></div>
  ${safeWF(s,bills,debts,sav,goals)}
- <small style="display:block;margin-top:14px"><b>How it is worked out</b></small>
- <div class=top style="margin-top:8px"><small><b>You have now</b></small><small><b>${sh(s.av)}</b></small></div>${S.acc.map(a=>line(E(a.id),F(a.b))).join('')}
- ${grp('Bills due by '+fm(e),bills,'Unpaid bills due this month (overdue ones included) are kept aside first, so you do not spend money that is already promised.')}
- ${grp('Debts due by '+fm(e),debts,'Debts you owe that are due this month.')}
- ${grp('Savings you committed to',sav,'Savings commitments due this month.')}
- ${goals.length?`<div style="margin-top:14px"><div class=top><small><b>− This month's goal saving</b>${tip('The part of each goal’s monthly target you have not saved yet this month. It is set aside so your goals stay on track.')}</small><small><b>${sh(s.gr)}</b></small></div>${goals.map(x=>line(E(x.g.name),F(x.v),`monthly target ${sh(x.g.mo)}${x.dn?` · ${sh(x.dn)} saved this month`:''}`)).join('')}</div>`:''}
- <div class=top style="margin-top:14px;padding-top:10px;border-top:2px solid var(--line)"><b>= ${neg?'Short by':'Safe to spend'}</b><b style="color:var(--${neg?'red':'green'})">UGX ${F(neg?s.short:s.safe)}</b></div>
+ <b class=sft>How it is worked out</b>
+ ${blk('#3B5BFF','You have now',sh(s.av),'',S.acc.map(a=>line(E(a.id),F(a.b))).join(''))}
+ ${grp('Bills due by '+fm(e),bills,'Unpaid bills due this month (overdue ones included) are kept aside first, so you do not spend money that is already promised.','#7C5CF5')}
+ ${grp('Debts due by '+fm(e),debts,'Debts you owe that are due this month.','#E5484D')}
+ ${grp('Savings you committed to',sav,'Savings commitments due this month.','#0FB5A0')}
+ ${goals.length?blk('#F59E0B',"This month's goal saving",'−'+sh(s.gr),'The part of each goal’s monthly target you have not saved yet this month. It is set aside so your goals stay on track.',goals.map(x=>line(E(x.g.name),F(x.v),`monthly target ${sh(x.g.mo)}${x.dn?` · ${sh(x.dn)} saved this month`:''}`)).join('')):''}
+ <div class=sfz style="--c:var(--${neg?'red':'green'})"><b>= ${neg?'Short by':'Safe to spend'}</b><strong>UGX ${F(neg?s.short:s.safe)}</strong></div>
  ${s.aw>0?`<small style="display:block;margin-top:12px">Not counted: <b>UGX ${sh(s.aw)}</b> you expect to receive${tip('Expected income (client balances, recurring income not yet received) only counts once it is in your account. That keeps the number honest.')}</small>`:''}
  ${neg?`<small style="display:block;margin-top:8px">To fix it: collect what clients owe, move a due date, or pay a smaller part now.</small>`:''}
  </div><div class=row><button type=button onclick="dlg.close();mv='b';go('money')">See bills</button><button type=button class=p onclick=dlg.close()>Done</button></div></form>`;if(!d.open)d.showModal()}

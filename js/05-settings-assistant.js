@@ -248,10 +248,12 @@ function aCmp(A){const{m,pm}=A;return`This month so far: income ${U(m.i)}, spent
 function aEnt(ent,A){const ln=[],b=ent.bills.reduce((u,c)=>u+rem(c),0),p=ent.prs.filter(x=>x.amt>paid(x)).reduce((u,x)=>u+x.amt-paid(x),0);if(b)ln.push(`You owe ${ent.name} ${U(b)} (${ent.bills.map(c=>`${c.title}, ${dtx(c).toLowerCase()}`).join('; ')}).`);if(p)ln.push(`${ent.name} owes you ${U(p)} on projects.`);ent.exs.forEach(x=>ln.push(`${U(x.amt)} expected${x.dt?' on '+fm(x.dt):''}.`));ent.gls.forEach(g=>ln.push(`Goal ${g.name}: ${F(g.saved)} of ${F(g.target)}.`));return ln.length?ln.join('\n'):`I found ${ent.name} but nothing owed either way.`}
 const HELP='I am Aris, your money assistant. I can check whether you can afford something (even a daily habit), why safe-to-spend is what it is, how the month will end, and answer spending, income, budget, bills, clients and goals questions.\nTry: "Can I afford 200k?", "If I send 20k to Mariam is it okay?", "Can I spend 50k every day?", "When can I afford 1m?", "How much did I spend on food this week?"';
 let aCx={};
-function ans(q){const l=q.toLowerCase().replace(/[’`]/g,"'").trim(),T=toks(l),A=aCore(),nums=aNums(l),ent=aFind(l);let rec=null,dur=0,m;
+function ans(q){const l0=q.toLowerCase().replace(/[’`]/g,"'").trim(),l=typeof aFix=='function'?aFix(l0):l0,T=toks(l),A=aCore(),nums=aNums(l),ent=aFind(l);let rec=null,dur=0,m;
  {const st=typeof aSmall=='function'?aSmall(q,l):null;if(typeof st=='string')return st;if(st&&st.rest)return st.pre+ans(st.rest)}
  {const ex=typeof aExplain=='function'?aExplain(l):null;if(ex)return ex}
  {const ch=typeof aChart=='function'?aChart(l):null;if(ch)return ch}
+ {const mo=typeof aMore=='function'?aMore(l):null;if(mo)return mo}
+ {const tp=typeof aTopic=='function'?aTopic(l):null;if(tp)return tp}
  for(const[re,k]of REC)if(re.test(l)){rec=k;break}
  if((m=l.match(/\bfor (?:the next |next |another )?(\d{1,3}) (day|week|month)s?\b/)))dur=+m[1]*PD[m[2][0]];
  const has=(...w)=>w.some(x=>fz(T,x)),past=/\b(spent|did i spend|have i spent|how much (did|have) i|paid|did i pay|earned|received|did i (earn|make|get))\b/.test(l),

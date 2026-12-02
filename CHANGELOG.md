@@ -2,6 +2,22 @@
 
 Newest version first. Bump `APP_VER` in `index.html` and the cache name in `sw.js` together on every release, then add a block here.
 
+## 2.3.1 · 2 Dec 2026
+
+### Fixed
+- Transactions no longer cover the bottom menu bar.
+- Alerts show correct USD amounts in USD mode (they only swapped the label before). Rate alerts keep both currencies.
+- Pasting a Mobile Money SMS no longer says "already logged" by mistake (the word "transaction" was read as a reference). A real duplicate now asks "Add it anyway?" instead of blocking.
+- Calendar: Year / Month / Week views (Month by default). Busy days show a purple bar again, finished projects included. ★ marks achievements (goal reached, project finished or fully paid, bill or debt paid off) and + marks new projects.
+- Calendar redesign: a Money card (net, in/out bar, bills due) and a Work card (open and late projects, next deadline, busy days), days tinted red (big spending) or green (money in), money in, out and bills due under each day, weekends muted, a clearer legend, and In / Out / Net chips for the chosen day.
+- Safe-to-spend breakdown is grouped into colour-coded blocks that match the chart.
+- Safe-to-spend chart stays inside its box when bills, debts and goals add up to more than you have, and shows the shortfall.
+
+### Aris
+- Answers a single topic: a category ("food", "bank charges"), a goal, a client, a bill, an account, an income source, "expected income" or any word in your notes ("airtime").
+- Understands typos ("how much do i jave lefg in the bank").
+- New answers: one account's balance, whether your money covers your bills, upcoming bills, debts, today's or yesterday's spending, goals, recent transactions and a quick overview.
+
 ## 2.3.0 · 26 Nov 2026
 
 Built on 2.1.8. The app is now split into `css/app.css` and `js/01…20-*.js` (loaded in order by `index.html`). Bump `APP_VER` in `js/19-sync.js` and the cache name in `sw.js` together.

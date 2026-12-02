@@ -8,7 +8,11 @@ const NFD={on:1,ph:0,lead:1,b:1,w:1,i:1,g:1,wr:1,wd:0,bk:1},AIK='kiravault.ai.ke
  SPK='<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
  ntOk=()=>typeof Notification!='undefined'&&Notification.permission=='granted',
  ntUn=()=>(S.nt||[]).filter(n=>!n.r).length;
-function ntItems(){const c=nfc(),L=c.lead,t=td(),o=[],am=n=>S.set.hide?'':'UGX '+F(n)+' · ';
+/* alerts are built in UGX and converted to USD when shown (rate alerts are shown as written) */
+function ugxConv(s){s=String(s??'');const r=xr();if(!r)return s;return s.replace(/UGX\s?(-?\d[\d,]*(?:\.\d+)?)(\s?[KkMm]\b)?/g,(m,n,u)=>{let v=parseFloat(n.replace(/,/g,''));if(u){v*=/k/i.test(u)?1e3:1e6;return'USD '+shU(v/r)}return'USD '+fu(v/r)}).replace(/\bof\s(\d[\d,]*(?:\.\d+)?)([KkMm])\b/g,(m,n,u)=>'of '+shU(parseFloat(n.replace(/,/g,''))*(/k/i.test(u)?1e3:1e6)/r))}
+const ntRate=k=>/^r[xo]:/.test(k||''),ntTx=(n,f)=>ntRate(n.k)?n[f]:ugxConv(n[f]);
+function ntItems(){const cur0=S.set.cur;S.set.cur='UGX';try{return ntItems0()}finally{S.set.cur=cur0}}
+function ntItems0(){const c=nfc(),L=c.lead,t=td(),o=[],am=n=>S.set.hide?'':'UGX '+F(n)+' · ';
  if(c.b)S.cm.filter(x=>x.st=='pending'&&x.due).forEach(x=>o.push({k:`c${x.id}:${x.due}`,d:addD(x.due,-L),t:(x.kind=='Savings'?'Saving due: ':x.kind=='Debt'?'Debt due: ':'Bill due: ')+x.title,b:am(rem(x))+(x.due<t?'overdue since ':x.due==t?'due today':'due ')+(x.due==t?'':fm(x.due)),c:x.due<t?'r':'a',a:'c'}));
  if(c.w)S.pr.filter(p=>p.dl&&!DONE.includes(p.st)).forEach(p=>o.push({k:`p${p.id}:${p.dl}`,d:addD(p.dl,-L),t:'Deadline: '+p.title,b:`${p.pg}% done · `+(p.dl<t?'passed ':p.dl==t?'due today':'due ')+(p.dl==t?'':fm(p.dl)),c:p.dl<t?'r':'a',a:'p',i:p.id}));
  if(c.i)S.ex.filter(x=>x.dt).forEach(x=>o.push({k:`x${x.id}:${x.dt}`,d:x.dt,t:'Income expected: '+(x.project||x.client||x.src),b:am(x.amt)+(x.dt<t?'was expected ':'expected ')+fm(x.dt),c:'g',a:'x',i:x.id}));
@@ -26,20 +30,20 @@ function ntRecap(rd){const a=addD(rd,-6),z=addD(rd,-7),b0=addD(rd,-13),W=S.tx.fi
  const ch=ps?Math.round((sp-ps)/ps*100):null,o=['Spent '+sh(sp)+(ch===null?'':` (${ch>0?'▲':'▼'} ${Math.abs(ch)}% on last week)`)+(()=>{const q=W.filter(x=>x.type=='expense'&&x.oo).reduce((u,x)=>u+x.amt,0);return q?' + one-off '+sh(q):''})()];
  if(inc)o.push('Income '+sh(inc));if(sv)o.push('Saved '+sh(sv));if(top)o.push('Top: '+top[0]);if(due.length)o.push(due.length+' due next week');return o.join(' · ')}
 const ntNext=()=>{const c=nfc();if(!c.wr)return[];const rd=addD(rcDate(c.wd,td()),7);return[{k:'w:'+rd,d:rd,t:'Your weekly recap',b:'Tap to see your week: spending, income, bills due and work progress.'}]};
-function ntPush(n){if(!ntOk())return;n={...n,t:cx(n.t),b:cx(n.b)};const o={body:n.b,icon:'icon-192.png',badge:'icon-192.png',tag:n.k,data:{k:n.k}},f=()=>{try{new Notification(n.t,o)}catch{}};
+function ntPush(n){if(!ntOk())return;n={...n,t:ntTx(n,'t'),b:ntTx(n,'b')};const o={body:n.b,icon:'icon-192.png',badge:'icon-192.png',tag:n.k,data:{k:n.k}},f=()=>{try{new Notification(n.t,o)}catch{}};
  navigator.serviceWorker&&navigator.serviceWorker.ready?navigator.serviceWorker.ready.then(r=>r.showNotification(n.t,o)).catch(f):f()}
 function ntScan(){const c=nfc();if(!c.on&&!c.ph)return 0;S.nt=S.nt||[];S.nk=S.nk||[];const it=ntItems(),live=new Set(it.map(x=>x.k)),have=new Set(S.nk),t=td(),nw=[];
  it.forEach(x=>{if(x.d<=t&&!have.has(x.k)){const n={k:x.k,t:x.t,b:x.b,c:x.c,a:x.a,i:x.i,ts:Date.now(),r:0};S.nt.unshift(n);S.nk.push(x.k);nw.push(n)}});
  const len=S.nt.length;S.nt=S.nt.filter(n=>live.has(n.k)).slice(0,60);S.nk=S.nk.slice(-400);
  if(nw.length||S.nt.length!=len){try{localStorage.setItem(K,JSON.stringify(S))}catch{}}
  if(c.ph)nw.slice(0,3).forEach(ntPush);return nw.length}
-function ntSync(){if(!window.indexedDB)return;try{const r=indexedDB.open('kvn',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>{try{r.result.transaction('s','readwrite').objectStore('s').put({on:nfc().ph&&ntOk()?1:0,items:[...ntItems(),...ntNext()].map(({k,d,t,b})=>({k,d,t:cx(t),b:cx(b)})),seen:S.nk||[]},'plan')}catch{}}}catch{}}
+function ntSync(){if(!window.indexedDB)return;try{const r=indexedDB.open('kvn',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>{try{r.result.transaction('s','readwrite').objectStore('s').put({on:nfc().ph&&ntOk()?1:0,items:[...ntItems(),...ntNext()].map(n=>({k:n.k,d:n.d,t:ntTx(n,'t'),b:ntTx(n,'b')})),seen:S.nk||[]},'plan')}catch{}}}catch{}}
 const ntBell=()=>{const u=ntUn();return`<button class="hb bl" aria-label="Alerts${u?', '+u+' unread':''}" onclick="ntOpen()">${BELL}${u?`<em>${u>9?'9+':u}</em>`:''}</button>`},
  ntBadge=()=>document.querySelectorAll('.bl').forEach(b=>b.outerHTML=ntBell());
 function ntIns(){if(!nfc().on)return;const h=$('#hd .hs'),b=$('#nav .brand');if(h&&!h.querySelector('.bl'))h.insertAdjacentHTML('afterbegin',ntBell());if(b&&!b.querySelector('.bl'))b.insertAdjacentHTML('beforeend',ntBell())}
 const ntSave=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}ntBadge()};
 function ntOpen(){const d=$('#dlg'),L=(S.nt||[]).slice(0,40),ic={r:['rb','red','⚠'],a:['ab','amber','!'],g:['gb','green','↓'],i:['tb','accent','▤']};
- d.innerHTML=`<div class=kh><h3>Alerts</h3><button type=button class=kx aria-label=Close onclick=dlg.close()>✕</button></div><div class=nl>`+(L.length?L.map(n=>{const[b,k,i]=ic[n.c]||ic.a;return`<div class="nti${n.r?'':' un'}" onclick="ntGo('${E(n.k)}')"><span style="background:var(--${b});color:var(--${k})">${i}</span><div><b>${E(n.t)}</b><small>${E(n.b)}</small></div></div>`}).join(''):'<small>No alerts right now. Bills, project deadlines and expected income will appear here.</small>')+`</div><div class=row style="justify-content:space-between"><button class=s onclick="ntMark()">Mark all read</button><button class=s onclick="ntClear()">Clear</button><button class=s onclick="dlg.close();tab='more';stg='nf';render();scrollTo(0,0)">⚙ Settings</button></div>`;d.showModal()}
+ d.innerHTML=`<div class=kh><h3>Alerts</h3><button type=button class=kx aria-label=Close onclick=dlg.close()>✕</button></div><div class=nl>`+(L.length?L.map(n=>{const[b,k,i]=ic[n.c]||ic.a;return`<div class="nti${n.r?'':' un'}" onclick="ntGo('${E(n.k)}')"><span style="background:var(--${b});color:var(--${k})">${i}</span><div data-nocur=1><b>${E(ntTx(n,'t'))}</b><small>${E(ntTx(n,'b'))}</small></div></div>`}).join(''):'<small>No alerts right now. Bills, project deadlines and expected income will appear here.</small>')+`</div><div class=row style="justify-content:space-between"><button class=s onclick="ntMark()">Mark all read</button><button class=s onclick="ntClear()">Clear</button><button class=s onclick="dlg.close();tab='more';stg='nf';render();scrollTo(0,0)">⚙ Settings</button></div>`;d.showModal()}
 function ntMark(){(S.nt||[]).forEach(n=>n.r=1);ntSave();ntOpen()}
 function ntClear(){S.nt=[];ntSave();ntOpen()}
 function ntGo(k){const n=(S.nt||[]).find(x=>x.k==k);if(!n)return;n.r=1;ntSave();dlg.close();
@@ -138,9 +142,9 @@ function smsParse(raw){const t=String(raw).replace(/\s+/g,' ').trim(),l=t.toLowe
   cat=/airtime|bundle/.test(l)?'Internet':/umeme|yaka|electric|nwsc|water/.test(l)?'Bills':D.length?gs(D,type=='income'):(type=='income'?'Other':'Others');
   desc=/airtime/.test(l)?'Airtime':type=='income'?'Received'+(cp?' from '+cp:''):/sent|transferred/.test(l)?'Sent'+(cp?' to '+cp:''):'Paid'+(cp?' '+cp:'')}
  let date=td();const d1=t.match(/(\d{4})-(\d{2})-(\d{2})/),d2=t.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/),dv=d1?d1[0]:d2?`${d2[3]}-${d2[2].padStart(2,'0')}-${d2[1].padStart(2,'0')}`:'';if(dv&&dv<=date&&!isNaN(new Date(dv)))date=dv;
- return{type,amt:am?nm(am[1]):0,fee:fe?nm(fe[1]):0,acc:acc_,to,cat,desc,date,ref:((t.match(/(?:txn|transaction|trans\.?|tid|ref(?:erence)?)\s*(?:id|no\.?)?\s*[:#.\-]?\s*([A-Za-z0-9]{6,})/i)||[])[1])||''}}
+ return{type,amt:am?nm(am[1]):0,fee:fe?nm(fe[1]):0,acc:acc_,to,cat,desc,date,ref:(([...t.matchAll(/\b(?:txn|transaction|trans|tid|ref(?:erence)?)\b\.?\s*(?:id|no\.?)?\s*[:#.\-]?\s*([A-Za-z0-9]*\d[A-Za-z0-9]{5,})/gi)][0]||[])[1])||''}}
 function smsFlow(t){const p=smsParse(t);if(!p.amt){alert('Could not find an amount in that message. Try typing it instead, for example: sent 20k to John.');return}
- if(p.ref&&S.tx.some(x=>x.ref==p.ref)){alert('That transaction is already logged.');return}
+ if(p.ref&&S.tx.some(x=>x.ref==p.ref)&&!smsFlow.ok){kvAsk('This message may already be logged','A transaction with reference '+p.ref+' is already in your list.',['Add it anyway','Use this if you are sure it is not in your list yet.']).then(y=>{if(y===true){smsFlow.ok=1;try{smsFlow(t)}finally{smsFlow.ok=0}}});return}
  const cv=n=>n?(xr()&&!tinU()?n+' UGX':n):'';
  ask('Add from SMS',[{k:'type',l:'Type',o:['expense','income','transfer'],v:p.type},{k:'acc',l:'Account',o:AN(),v:p.acc},{k:'amt',l:'Amount',v:cv(p.amt),m:1},{k:'fee',l:'Fee (logged separately)',v:cv(p.fee),m:1},{k:'to',l:'Transfer to (transfers only)',o:AN(),v:p.to},{k:'cat',l:catLbl(p.type),o:catOpts(p.type),v:p.cat},{k:'desc',l:'Note',v:p.desc},{k:'date',l:'Date',t:'date',v:p.date}],f=>{
   const a=pa(f.amt),fe=pa(f.fee)||0;if(!a)return'Enter a valid amount';if(bigOk(f,a)){setTimeout(()=>bigQ(f,a,fe,p.ref?{ref:p.ref}:{}),0);return}if(f.type=='transfer'&&f.to==f.acc)return'Pick two different accounts';if(f.type=='income'&&!dupOk(a,f.acc,f.date))return DUPMSG;

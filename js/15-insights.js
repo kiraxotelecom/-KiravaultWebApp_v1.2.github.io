@@ -101,12 +101,15 @@ function atExtra(D){if(!D)return'';const ms=D.ms.slice(-12);let h='';
  return h}
 
 /* ---------- 9. Safe-to-spend waterfall ---------- */
-function safeWF(s,bills,debts,sav,goals){const sum=L=>L.reduce((u,c)=>u+rem(c),0),steps=[['Have',s.av,'#3B5BFF'],['Bills',-sum(bills),'#7C5CF5'],['Debts',-sum(debts),'#E5484D'],['Savings',-sum(sav),'#0FB5A0'],['Goals',-s.gr,'#F59E0B']].filter((x,i)=>i==0||x[1]),
-  end=s.short>0?-s.short:s.safe,mx=Math.max(1,s.av,Math.abs(end)),H=110,sc=H/mx;let run=s.av,bars='';
- const all=[...steps,[s.short>0?'Short':'Safe',end,s.short>0?'#E5484D':'#16A56A']],w=100/all.length;
- all.forEach(([l,v,c],i)=>{const last=i==all.length-1,top=i==0||last?Math.max(v,0):run,bot=i==0||last?Math.min(v,0):run+v,y1=H-Math.max(top,bot)*sc,hh=Math.max(Math.abs(top-bot)*sc,2);if(i>0&&!last)run+=v;
-  bars+=`<g><rect x="${(i*w+w*.15).toFixed(1)}%" y=${Math.max(y1,0).toFixed(1)} width="${(w*.7).toFixed(1)}%" height=${hh.toFixed(1)} rx=4 fill="${c}"/><text x="${(i*w+w/2).toFixed(1)}%" y=${(Math.max(y1,0)-4).toFixed(1)} text-anchor=middle style="font:700 9.5px system-ui;fill:var(--text)">${i==0||last?'':'−'}${sh(Math.abs(v))}</text><text x="${(i*w+w/2).toFixed(1)}%" y=${H+14} text-anchor=middle style="font:600 10px system-ui;fill:var(--muted)">${l}</text></g>`});
- return`<svg width="100%" height=${H+20} style="margin-top:30px;overflow:visible">${bars}</svg>`}
+function safeWF(s,bills,debts,sav,goals){const sum=L=>L.reduce((u,c)=>u+rem(c),0),steps=[['Have',s.av,'#3B5BFF'],['Bills',-sum(bills),'#7C5CF5'],['Debts',-sum(debts),'#E5484D'],['Savings',-sum(sav),'#0FB5A0'],['Goals',-s.gr,'#F59E0B']].filter((x,i)=>i==0||x[1]);
+ /* running total after each step; the chart's scale covers everything from the lowest point (can be below zero) to the highest */
+ let run=0;const R=steps.map(([,v],i)=>run=i==0?v:run+v),end=run,lo=Math.min(0,...R,end),hi=Math.max(1,...R,s.av),H=120,sc=H/(hi-lo),Y=v=>(hi-v)*sc;
+ const all=[...steps,[end<0?'Short':'Safe',end,end<0?'#E5484D':'#16A56A']],w=100/all.length;let prev=0,bars='';
+ all.forEach(([l,v,c],i)=>{const last=i==all.length-1,a=i==0||last?0:prev,b=i==0||last?v:prev+v;if(i==0)prev=v;else if(!last)prev+=v;
+  const y1=Y(Math.max(a,b)),hh=Math.max(Math.abs(a-b)*sc,2),lab=(i==0||last?(v<0?'−':''):'−')+sh(Math.abs(v)),ly=y1-4;
+  bars+=`<g><rect x="${(i*w+w*.15).toFixed(1)}%" y=${y1.toFixed(1)} width="${(w*.7).toFixed(1)}%" height=${hh.toFixed(1)} rx=4 fill="${c}"/><text x="${(i*w+w/2).toFixed(1)}%" y=${ly.toFixed(1)} text-anchor=middle style="font:700 9.5px system-ui;fill:var(--text)">${lab}</text><text x="${(i*w+w/2).toFixed(1)}%" y=${H+16} text-anchor=middle style="font:600 10px system-ui;fill:var(--muted)">${l}</text></g>`});
+ const zl=lo<0?`<line x1=0 x2="100%" y1=${Y(0).toFixed(1)} y2=${Y(0).toFixed(1)} stroke="var(--muted)" stroke-dasharray="3 3" opacity=.6 />`:'';
+ return`<svg width="100%" height=${H+24} style="margin-top:22px;overflow:visible">${zl}${bars}</svg>${end<0?`<small style="display:block;margin-top:4px">Your bills, debts and goal savings add up to <b>UGX ${sh(-end)}</b> more than you have, so nothing is safe to spend.</small>`:''}`}
 
 /* ---------- 10. tap a category: trend + transactions ---------- */
 function catOpen(k){const f0=(S.tx.map(t=>t.date).sort()[0]||td()).slice(0,7),ms=[5,4,3,2,1,0].map(i=>ym0(im-i)).filter((m,i)=>m>=f0||i==5),v=ms.map(m=>catMonth(m)[k]||0),mx=Math.max(1,...v),ym=ms[ms.length-1],L=mtot(ym).t.filter(t=>t.type=='expense'&&(t.cat||'Others')==k).sort((a,b)=>b.date.localeCompare(a.date)),

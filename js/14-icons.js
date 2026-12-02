@@ -3,7 +3,7 @@
    2. Category icons (CATI) use them; custom categories get a matching icon by name, or a tag.
    3. Quick add, redesigned: live preview of what will be added, example chips, recent entries, shortcuts.
    Loaded in order by index.html; all files share one global scope. Do not reorder. */
-function ic(n,c){return`<svg class="ic${c?' '+c:''}" aria-hidden="true"><use href="icons.svg?v=230d#${n}"/></svg>`}
+function ic(n,c){return`<svg class="ic${c?' '+c:''}" aria-hidden="true"><use href="icons.svg?v=231i#${n}"/></svg>`}
 Object.assign(CATI,{Food:ic('food'),Rent:ic('home'),Bills:ic('bill'),Internet:ic('wifi'),Transport:ic('moto'),Shopping:ic('bag'),Entertainment:ic('film'),Work:ic('brief'),
  Equipment:ic('camera'),Health:ic('health'),Education:ic('school'),Family:ic('family'),Subscription:ic('repeat'),Charges:ic('bank'),Others:ic('dots'),Savings:ic('vault'),Debt:ic('debt'),Business:ic('store'),Gift:ic('gift'),
  Salary:ic('brief'),Freelance:ic('camera'),Allowance:ic('wallet'),'Per Diem':ic('travel'),Refund:ic('repeat'),Other:ic('dots')});
