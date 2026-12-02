@@ -650,3 +650,7 @@ nav{z-index:8}
 .wch.pu{background:color-mix(in srgb,var(--pu) 12%,transparent);color:var(--pu)}.wch.am{background:color-mix(in srgb,#F5A524 15%,transparent);color:#B7791F}
 .wch.ach{background:color-mix(in srgb,#F5A524 15%,transparent);color:#B7791F;font-weight:700}.wch.new{background:color-mix(in srgb,var(--pu) 12%,transparent);color:var(--pu);font-weight:700}
 .dy .dwl{height:3px!important;max-width:60%;bottom:3px;border-radius:2px}
+/* cloud sync encryption card */
+.sxc{display:flex;flex-direction:column;gap:6px;margin-top:10px}.sxc>b{display:flex;align-items:center;gap:6px;font-size:15px}.sxc .ic{width:18px;height:18px}
+.sxc label{margin:4px 0 0}.sxc button{align-self:flex-start;margin-top:6px}
+.sxc.on{border-left:4px solid var(--green)}.sxc.lock{border-left:4px solid #F5A524}

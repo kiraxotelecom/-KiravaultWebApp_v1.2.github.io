@@ -2,6 +2,12 @@
 
 Newest version first. Bump `APP_VER` in `index.html` and the cache name in `sw.js` together on every release, then add a block here.
 
+## 2.4.0 · 3 Dec 2026
+
+### New
+- **Encrypted cloud copy.** In Settings › Cloud sync, choose a passphrase and your data is encrypted on the phone (AES-256, key from your passphrase) before upload, so Google only stores scrambled text. Other devices unlock it with the same passphrase. Forgetting it only loses the cloud copy, not the data on your devices.
+- **Changes on two devices are merged.** If you edit on two devices (for example one was offline), KiraVault combines both instead of making you choose: each transaction, bill, project and goal is compared with the last synced copy, and when the same item was changed on both, the newer change is kept. A bar shows "Merged changes" with **Undo** for 12 seconds.
+
 ## 2.3.2 · 3 Dec 2026
 
 ### Improved

@@ -3,7 +3,7 @@
    Your data is kept in one document per user (users/<uid>). Changes upload 4 s after a save; other devices pull every 90 s,
    when the app comes back to the front, and when you pull down to sync. Conflicts ask which copy to keep.
    Loaded in order by index.html; all files share one global scope. Do not reorder. */
-const APP_VER='2.3.2'; /* bump on every release, together with the cache name in sw.js */
+const APP_VER='2.4.0'; /* bump on every release, together with the cache name in sw.js */
 /* ===== v57: Cloud sync (Firebase Auth + Firestore, free Spark plan) ===== */
 const KV_FB={apiKey:'AIzaSyBAr0oInyy_a3tltNVBKAyTu7Laiv7Fjdk',authDomain:'kiravaultwebapp.firebaseapp.com',projectId:'kiravaultwebapp',appId:'1:421723327110:web:62caecadd2daf20cf99f07'}, /* paste your Firebase web app config here once, then re-publish */
  SYM='kiravault.sync.meta',SYC='kiravault.sync.cfg',SYB='kiravault.web.before-sync',FBV='10.14.1';
@@ -35,13 +35,13 @@ function syApply(cl){
  const d=JSON.parse(cl.data);if(!d||!d.acc)throw new Error('The cloud copy is not valid KiraVault data.');
  const s=JSON.stringify(d);
  syApp=true;try{S=d;mig();localStorage.setItem(K,JSON.stringify(S))}finally{syApp=false}
- syM.base=cl.ts;syM.dirty=0;syM.last=Date.now();syM.h=syHash(JSON.stringify(S));syMeta();clM=null;render()}
+ syM.base=cl.ts;syM.dirty=0;syM.last=Date.now();syM.h=syHash(JSON.stringify(S));syMeta();syBaseSave(JSON.stringify(S));clM=null;render()}
 async function syPush(f,ref,force){
- const lt=syM.lt||0,data=JSON.stringify(S);
- if(data.length>900000)throw{code:'kv/big',kb:Math.round(data.length/1024)};
+ const lt=syM.lt||0,data=JSON.stringify(S),body=await syEnc(data),size=(body.data||body.enc.ct).length;
+ if(size>900000)throw{code:'kv/big',kb:Math.round(size/1024)};
  const ts=Date.now();
- await f.Fs.runTransaction(f.db,async t=>{const s=await t.get(ref);if(!force&&s.exists()&&s.data().ts!==(syM.base||0))throw{code:'kv/conflict'};t.set(ref,{data,ts,dev:syDev()})});
- syM.base=ts;syM.last=ts;syM.h=syHash(data);if((syM.lt||0)===lt)syM.dirty=0;else syQ();syMeta()}
+ await f.Fs.runTransaction(f.db,async t=>{const s=await t.get(ref);if(!force&&s.exists()&&s.data().ts!==(syM.base||0))throw{code:'kv/conflict'};t.set(ref,{...body,ts,dev:syDev()})});
+ syM.base=ts;syM.last=ts;syM.h=syHash(data);syBaseSave(data);if((syM.lt||0)===lt)syM.dirty=0;else syQ();syMeta()}
 async function syRun(manual){
  if(syBusy||!syOn())return;
  if(!navigator.onLine){if(manual){syMsg='You are offline. KiraVault will sync when you are back online.';syUi()}return}
@@ -50,12 +50,22 @@ async function syRun(manual){
  try{
   const f=await syLoad();await f.auth.authStateReady();
   if(!f.auth.currentUser||f.auth.currentUser.uid!==syM.uid){syM.uid=0;syMeta();syMsg='Your session ended. Please sign in again to keep syncing.';syUi();return}
-  const ref=f.Fs.doc(f.db,'users',syM.uid),snap=await f.Fs.getDoc(ref),cl=snap.exists()?snap.data():null,base=syM.base||0,empty=!hasData();
+  const ref=f.Fs.doc(f.db,'users',syM.uid),snap=await f.Fs.getDoc(ref);let cl=snap.exists()?snap.data():null;const base=syM.base||0,empty=!hasData();
+  /* encrypted cloud copy: unlock with the passphrase key kept on this device */
+  if(cl&&cl.enc){const k=syKeyGet();if(!k||k.salt!==cl.enc.salt){syM.lock=cl.enc.salt;syMeta();syMsg='Your cloud copy is encrypted. Enter your passphrase in Settings › Cloud sync to unlock it.';syUi();return}
+   try{cl={...cl,data:await syDec(cl.enc,k)}}catch(x){syM.lock=cl.enc.salt;syMeta();syMsg='The passphrase on this device does not open the cloud copy. Enter it again in Settings › Cloud sync.';syUi();return}}
+  if(syM.lock){syM.lock=0;syMeta()}
+  if(cl&&!cl.enc&&syKeyGet()&&cl.ts===base&&!syM.dirty){syM.dirty=1}
   if(!cl){if(!empty)await syPush(f,ref,1);else{syM.last=Date.now();syMeta()}}
   else if(cl.ts===base){if(syM.dirty)await syPush(f,ref);else{syM.last=Date.now();syMeta()}}
   else if(!syM.dirty&&(base||empty)){if(!manual&&syEdit())return;syApply(cl)}
   else{
    if(!manual&&syEdit())return;
+   let mg=null;try{mg=syMerge(JSON.parse(cl.data),cl.ts)}catch(x){mg=null}
+   if(mg){const before=JSON.stringify(S);try{localStorage.setItem(SYB,before)}catch{}syApp=true;try{S=mg.S;mig();fix57();localStorage.setItem(K,JSON.stringify(S))}finally{syApp=false}
+    syM.base=cl.ts;syMeta();await syPush(f,ref);render();
+    showT(`Merged changes from ${cl.dev||'another device'}${mg.n?` · ${mg.n} edited on both, the newer kept`:''}`,()=>{S=JSON.parse(before);mig();syM.dirty=1;syMeta();save()},12000);
+    syTry=0;syMsg=manual?'Synced ✓ (merged)':'';syUi();return}
    const when=new Date(cl.ts).toLocaleString();
    const ch=await kvAsk('Which data should KiraVault keep?','The cloud copy ('+when+', from '+(cl.dev||'another device')+') is different from this device.',['Use the cloud copy','Replaces this device. The old copy is kept so you can put it back.'],['Keep this device','Overwrites the cloud copy with this device.']);if(ch===true)syApply(cl);else if(ch===false)await syPush(f,ref,1);else{syMsg='Sync paused until you choose which data to keep.';syUi();return}}
   syTry=0;syMsg=manual?'Synced ✓':'';syUi()
@@ -100,7 +110,7 @@ function syUndo(){
 const syTxt=()=>!syCfg()?'Set up':syOn()?(syBusy?'Syncing…':syM.dirty?'Waiting':'On'):'Off';
 function syPg(){
  const c=syCfg(),m=syMsg?`<small style="display:block;margin-top:10px"><b>${E(syMsg)}</b></small>`:'',
-  note='<small style="display:block;margin-top:10px">Your data is stored in your own Firebase project on Google servers (not end-to-end encrypted). Receipt photos stay on the device they were taken on. KiraVault still works offline and syncs when you are back online.</small>';
+  note='<small style="display:block;margin-top:10px">Your data is stored in your own Firebase project on Google servers. You can encrypt it with a passphrase in Settings › Cloud sync. Receipt photos stay on the device they were taken on. KiraVault still works offline and syncs when you are back online.</small>';
  if(!c)return`<div class=card><small><b>One-time setup.</b> In the Firebase console (free Spark plan): create a project, add a Web app, switch on Email/Password under Authentication, create a Firestore database, then paste the Web app's <b>firebaseConfig</b> here.</small><label>firebaseConfig<textarea id=syc rows=6 style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;margin-top:4px" placeholder="apiKey: &quot;...&quot;, authDomain: &quot;...&quot;, projectId: &quot;...&quot;, appId: &quot;...&quot;"></textarea></label><button class=p onclick="syCfgSave()">Save</button>${m}${note}</div>`;
  if(!syOn())return`<div class=card><small>Sign in with the same account on every device to keep your data in step.</small><label>Email<input id=sye type=email autocomplete=email value="${E(syEm||syM.email||'')}"></label><label>Password<input id=syp type=password autocomplete=current-password></label><div class=row style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class=p onclick="syAuth('in')">Sign in</button><button onclick="syAuth('up')">Create account</button><button class=s onclick="syForgot()">Forgot password</button></div>${m}${note}</div>`;
  return`<div class=card><b>${E(syM.email||'')}</b><br><small>${syBusy?'Syncing…':syM.dirty?'Changes waiting to sync':'Up to date'}${syM.last?' · last synced '+E(new Date(syM.last).toLocaleString()):''}</small><div class=row style="justify-content:flex-start;gap:8px;margin-top:10px"><button class=p onclick="syRun(1)">Sync now</button><button onclick="syOut()">Sign out</button></div>${m}${note}</div>`+(localStorage.getItem(SYB)?`<div class=card><small>The last time the cloud copy replaced this device's data, the old copy was kept.</small><div style="margin-top:8px"><button onclick="syUndo()">Put back previous data</button></div></div>`:'')}
@@ -108,7 +118,7 @@ function sgOpen(){
  if($('#sgo'))return;
  const d=document.createElement('div');d.id='sgo';
  d.style.cssText='position:fixed;inset:0;z-index:10;background:var(--bg,#F4F6FC);color:var(--text,#161D35);overflow:auto;padding:max(24px,env(safe-area-inset-top)) 18px 24px';
- d.innerHTML=`<div style="max-width:420px;margin:5vh auto 0"><h1>Sign in</h1><small>Use the same account on every device to keep your data in step. New here? Choose Create account.</small><div class=card style="margin-top:14px"><label>Email<input id=sge type=email autocomplete=email value="${E(syEm||syM.email||'')}"></label><label>Password<input id=sgp type=password autocomplete=current-password></label><div class=row style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class=p onclick="syAuth('in','sg')">Sign in</button><button onclick="syAuth('up','sg')">Create account</button><button class=s onclick="syForgot('sg')">Forgot password</button></div><small id=sgm style="display:block;margin-top:10px;font-weight:700"></small></div><button class=s onclick="sgClose()">‹ Back</button><small style="display:block;margin-top:14px">Signing in is optional. Your data is stored in your own Firebase project on Google servers (not end-to-end encrypted). Receipt photos stay on this device.</small></div>`;
+ d.innerHTML=`<div style="max-width:420px;margin:5vh auto 0"><h1>Sign in</h1><small>Use the same account on every device to keep your data in step. New here? Choose Create account.</small><div class=card style="margin-top:14px"><label>Email<input id=sge type=email autocomplete=email value="${E(syEm||syM.email||'')}"></label><label>Password<input id=sgp type=password autocomplete=current-password></label><div class=row style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class=p onclick="syAuth('in','sg')">Sign in</button><button onclick="syAuth('up','sg')">Create account</button><button class=s onclick="syForgot('sg')">Forgot password</button></div><small id=sgm style="display:block;margin-top:10px;font-weight:700"></small></div><button class=s onclick="sgClose()">‹ Back</button><small style="display:block;margin-top:14px">Signing in is optional. Your data is stored in your own Firebase project on Google servers. You can encrypt it with a passphrase in Settings › Cloud sync. Receipt photos stay on this device.</small></div>`;
  document.body.appendChild(d)}
 const sgClose=()=>{const o=$('#sgo');if(o)o.remove()};
 function sgDone(){sgClose();const s=$('#sp');if(s){s.remove();try{sessionStorage.s=1}catch{}try{persist(1)}catch{}}render();try{mvAnim()}catch{}}
@@ -127,3 +137,66 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syRun()});
 setInterval(()=>{if(!document.hidden)syRun()},90000);
 if(syOn())setTimeout(()=>syRun(),1500);
 (()=>{const l=$('#sgl');if(l&&(lkS||syOn()||!syCfg()))l.remove()})();
+
+/* ===== 2.4: end-to-end encryption of the cloud copy =====
+   Your passphrase turns into a key on this device (PBKDF2-SHA256, 310,000 rounds, random salt), and the data is
+   encrypted with AES-GCM 256 before upload. Google only stores scrambled text. The passphrase never leaves the device;
+   the key is kept on this device so you are not asked every time. Forgetting the passphrase only loses the cloud copy. */
+const SYK='kiravault.sync.key',sy64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),syUn64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function syKeyGet(){try{return JSON.parse(localStorage.getItem(SYK))}catch{return null}}
+async function syDerive(pass,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:syUn64(salt),iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);return sy64(await crypto.subtle.exportKey('raw',k))}
+const syImp=k=>crypto.subtle.importKey('raw',syUn64(k.k),'AES-GCM',false,['encrypt','decrypt']);
+async function syEnc(data){const k=syKeyGet();if(!k)return{data,enc:null};
+ /* compress first when the browser can, so encrypted backups stay small */
+ let bytes=new TextEncoder().encode(data),z=0;if(window.CompressionStream){bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z=1}
+ const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await syImp(k),bytes);
+ return{data:'',enc:{v:1,salt:k.salt,iv:sy64(iv),ct:sy64(ct),z}}}
+async function syDec(e,k){let b=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:syUn64(e.iv)},await syImp(k),syUn64(e.ct)));
+ if(e.z)b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());return new TextDecoder().decode(b)}
+/* turn on (new salt) or unlock (salt from the cloud copy) */
+async function syEncSet(){const p=($('#sxp')||{}).value||'',p2=($('#sxp2')||{}).value,unlock=!!syM.lock;
+ if(p.length<8){syMsg='Use a passphrase of at least 8 characters.';return syNote()}
+ if(!unlock&&p!==p2){syMsg='The two passphrases do not match.';return syNote()}
+ syMsg=unlock?'Unlocking…':'Encrypting…';syNote();
+ try{const salt=unlock?syM.lock:sy64(crypto.getRandomValues(new Uint8Array(16))),k=await syDerive(p,salt);localStorage.setItem(SYK,JSON.stringify({salt,k}));
+  if(unlock){syM.lock=0;syMeta();syMsg='';await syRun(1);if(syM.lock){localStorage.removeItem(SYK);syMsg='That passphrase does not open your cloud copy.';return render()}syMsg='Unlocked ✓';render();return}
+  syM.dirty=1;syMeta();syMsg='';await syRun(1);syMsg=/^Synced/.test(syMsg)||!syMsg?'Your cloud copy is now encrypted ✓':syMsg;render()}catch(x){syMsg='Could not set the passphrase: '+(x&&x.message||x);render()}}
+async function syEncOff(){if(await kvAsk('Stop encrypting the cloud copy?','Your next sync uploads readable data again. Other devices will not need the passphrase.',['Stop encrypting',''])!==true)return;
+ localStorage.removeItem(SYK);syM.dirty=1;syMeta();await syRun(1);render()}
+function syEncCard(){if(!syOn())return'';const k=syKeyGet();
+ if(syM.lock)return`<div class="card sxc lock"><b>${ic('check')} Unlock your cloud copy</b><small>Your data in the cloud is encrypted. Enter the passphrase you chose on your other device.</small><label>Passphrase<input id=sxp type=password autocomplete=current-password></label><button class=p onclick="syEncSet()">Unlock</button></div>`;
+ if(k)return`<div class="card sxc on"><b>🔒 End-to-end encrypted</b><small>Your cloud copy is encrypted on this device with your passphrase before it is uploaded. Nobody else, not even Google, can read it. Use the same passphrase on your other devices.</small><button class=s onclick="syEncOff()">Stop encrypting</button></div>`;
+ return`<div class="card sxc"><b>Encrypt your cloud copy</b><small>Right now your synced data is stored readable on Google's servers. Choose a passphrase to encrypt it on this phone before upload. If you forget it, the cloud copy cannot be recovered (the data on your devices is not affected).</small><label>Passphrase<input id=sxp type=password autocomplete=new-password minlength=8></label><label>Type it again<input id=sxp2 type=password autocomplete=new-password></label><button class=p onclick="syEncSet()">Encrypt</button></div>`}
+{const pg0=syPg;syPg=function(){const h=pg0();return syOn()?h+syEncCard():h}}
+
+/* ===== 2.4: merge changes made on two devices =====
+   The state at the last successful sync is kept on this device (the "base"). When both this device and the cloud copy
+   changed since then, each record (transaction, bill, project, goal…) is compared with the base:
+   changed only here → keep this device's; changed only in the cloud → take the cloud's; changed on both → keep the newer side;
+   deleted on one side and untouched on the other → deleted; added on either side → kept (clashing new ids are renumbered).
+   Settings merge key by key the same way. Balances are recalculated from the merged transactions. */
+const SYBASE='kiravault.sync.base';
+function syBaseSave(s){try{localStorage.setItem(SYBASE,s)}catch{}}
+function syMerge(C,cts){const B0=(()=>{try{return JSON.parse(localStorage.getItem(SYBASE))}catch{return null}})(),hasB=!!B0,B=B0||{},L=JSON.parse(JSON.stringify(S)),newer=(cts||0)>(syM.lt||0)?'c':'l';
+ const J=x=>JSON.stringify(x),out={...L},stats={n:0};let next=Math.max(L.n||0,C.n||0,B.n||0)+1;
+ const remap={};/* local new ids that clash with cloud new ids */
+ const merge=(key)=>{const b=new Map((B[key]||[]).map(x=>[x.id,x])),l=new Map((L[key]||[]).map(x=>[x.id,x])),c=new Map((C[key]||[]).map(x=>[x.id,x])),o=[],seen=new Set();
+  for(const [id,lx] of l){const cx=c.get(id),bx=b.get(id);
+   if(hasB&&!bx&&cx&&J(cx)!==J(lx)){const nid=next++;(remap[key]=remap[key]||{})[id]=nid;o.push({...lx,id:nid});o.push(cx);seen.add(id);continue}/* both added the same id */
+   if(!cx){if(bx&&J(bx)===J(lx))continue;o.push(lx);seen.add(id);continue}/* no base yet: same id = same record *//* cloud deleted it: drop unless changed here */
+   seen.add(id);const lc=bx?J(lx)!==J(bx):true,cc=bx?J(cx)!==J(bx):true;
+   if(lc&&cc&&J(lx)!==J(cx)){stats.n++;o.push(newer=='c'?cx:lx)}else o.push(lc?lx:cx)}
+  for(const [id,cx] of c){if(seen.has(id))continue;const bx=b.get(id);if(bx&&!l.has(id)&&J(bx)===J(cx))continue;/* deleted here, untouched in cloud */o.push(cx)}
+  return o};
+ ['tx','cm','pr','gl','gd','ri','ex','adj'].forEach(k=>{if(L[k]||C[k])out[k]=merge(k)});
+ /* references from renumbered local items */
+ const R=(k,v)=>remap[k]&&remap[k][v]!=null?remap[k][v]:v;
+ if(Object.keys(remap).length){(out.tx||[]).forEach(t=>{if(t.fo!=null)t.fo=R('tx',t.fo);if(t.cid!=null)t.cid=R('cm',t.cid);if(t.gid!=null)t.gid=R('gl',t.gid);if(t.pid!=null)t.pid=R('pr',t.pid);if(t.gd!=null)t.gd=R('gd',t.gd)})}
+ /* accounts: by id, opening balance merged three ways */
+ const ba=new Map((B.acc||[]).map(a=>[a.id,a]));const am=new Map();(C.acc||[]).forEach(a=>am.set(a.id,{...a}));(L.acc||[]).forEach(a=>{const c=am.get(a.id),b=ba.get(a.id);if(!c){if(!b)am.set(a.id,{...a});return}if(b&&a.ob!==b.ob)c.ob=a.ob});out.acc=[...am.values()];
+ /* settings: key by key */
+ const bs=B.set||{},ls=L.set||{},cs=C.set||{},set={...cs};Object.keys(ls).forEach(k=>{if(J(ls[k])!==J(bs[k]))set[k]=ls[k]});out.set=set;
+ /* other top-level values: take the side that changed */
+ Object.keys(C).forEach(k=>{if(['tx','cm','pr','gl','gd','ri','ex','adj','acc','set','n'].includes(k))return;if(J(L[k])===J(B[k]))out[k]=C[k]});
+ out.n=next;return{S:out,n:stats.n}}
