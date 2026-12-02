@@ -514,7 +514,7 @@ nav button:active{transform:scale(.9)}
 html,body{overscroll-behavior-y:contain}
 .kvsw{position:relative;overflow:hidden;border-top:1px solid var(--line)}
 .kvsw:first-child{border-top:0}
-.kvsw>.k9txr{position:relative;z-index:1;background:var(--card);border-top:0!important;touch-action:pan-y;-webkit-user-select:none;user-select:none;will-change:transform}
+.kvsw>.k9txr{position:relative;background:var(--card);border-top:0!important;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .kvsb{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-weight:700;font-size:13px;color:#fff;background:#6b7385;opacity:0;transition:background-color .18s,opacity .12s}
 .kvsw.on .kvsb{opacity:1}
 .kvsw[data-dir=e] .kvsd,.kvsw[data-dir=d] .kvse{visibility:hidden}
@@ -573,7 +573,6 @@ html.noanim #kvptr.spin svg{animation-duration:.8s!important;animation-iteration
 .acl{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--muted)}.acl span{display:flex;align-items:center;gap:5px}.acl i{width:10px;height:10px;border-radius:3px}
 .accap{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
 /* transaction rows must stay under the bottom menu bar */
-.kvsw{isolation:isolate}
 nav{z-index:8}
 /* safe-to-spend breakdown: colour-coded groups matching the chart */
 .sft{display:block;margin:16px 2px 8px;font-size:14px}
@@ -654,3 +653,5 @@ nav{z-index:8}
 .sxc{display:flex;flex-direction:column;gap:6px;margin-top:10px}.sxc>b{display:flex;align-items:center;gap:6px;font-size:15px}.sxc .ic{width:18px;height:18px}
 .sxc label{margin:4px 0 0}.sxc button{align-self:flex-start;margin-top:6px}
 .sxc.on{border-left:4px solid var(--green)}.sxc.lock{border-left:4px solid #F5A524}
+/* rows get a graphics layer only while being swiped (100+ always-on layers crashed iPhone Safari) */
+.kvsw.on>.k9txr{will-change:transform}

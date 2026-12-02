@@ -3,7 +3,7 @@
    Your data is kept in one document per user (users/<uid>). Changes upload 4 s after a save; other devices pull every 90 s,
    when the app comes back to the front, and when you pull down to sync. Conflicts ask which copy to keep.
    Loaded in order by index.html; all files share one global scope. Do not reorder. */
-const APP_VER='2.4.0'; /* bump on every release, together with the cache name in sw.js */
+const APP_VER='2.4.1'; /* bump on every release, together with the cache name in sw.js */
 /* ===== v57: Cloud sync (Firebase Auth + Firestore, free Spark plan) ===== */
 const KV_FB={apiKey:'AIzaSyBAr0oInyy_a3tltNVBKAyTu7Laiv7Fjdk',authDomain:'kiravaultwebapp.firebaseapp.com',projectId:'kiravaultwebapp',appId:'1:421723327110:web:62caecadd2daf20cf99f07'}, /* paste your Firebase web app config here once, then re-publish */
  SYM='kiravault.sync.meta',SYC='kiravault.sync.cfg',SYB='kiravault.web.before-sync',FBV='10.14.1';
@@ -183,7 +183,7 @@ function syMerge(C,cts){const B0=(()=>{try{return JSON.parse(localStorage.getIte
  const remap={};/* local new ids that clash with cloud new ids */
  const merge=(key)=>{const b=new Map((B[key]||[]).map(x=>[x.id,x])),l=new Map((L[key]||[]).map(x=>[x.id,x])),c=new Map((C[key]||[]).map(x=>[x.id,x])),o=[],seen=new Set();
   for(const [id,lx] of l){const cx=c.get(id),bx=b.get(id);
-   if(hasB&&!bx&&cx&&J(cx)!==J(lx)){const nid=next++;(remap[key]=remap[key]||{})[id]=nid;o.push({...lx,id:nid});o.push(cx);seen.add(id);continue}/* both added the same id */
+   if(!bx&&cx&&J(cx)!==J(lx)&&(hasB||(key=='tx'?(lx.amt!==cx.amt||lx.date!==cx.date||lx.type!==cx.type):(lx.title||lx.name)!==(cx.title||cx.name)))){const nid=next++;(remap[key]=remap[key]||{})[id]=nid;o.push({...lx,id:nid});o.push(cx);seen.add(id);continue}/* both added the same id */
    if(!cx){if(bx&&J(bx)===J(lx))continue;o.push(lx);seen.add(id);continue}/* no base yet: same id = same record *//* cloud deleted it: drop unless changed here */
    seen.add(id);const lc=bx?J(lx)!==J(bx):true,cc=bx?J(cx)!==J(bx):true;
    if(lc&&cc&&J(lx)!==J(cx)){stats.n++;o.push(newer=='c'?cx:lx)}else o.push(lc?lx:cx)}

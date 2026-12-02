@@ -2,6 +2,12 @@
 
 Newest version first. Bump `APP_VER` in `index.html` and the cache name in `sw.js` together on every release, then add a block here.
 
+## 2.4.1 · 3 Dec 2026
+
+### Fixed
+- iPhone: the transaction list could repeat rows and crash the page ("A problem repeatedly occurred"). Each row had its own graphics layer; now a row only gets one while you swipe it.
+- First merge after updating: a new entry made on each device with the same number is now kept as two entries instead of one replacing the other.
+
 ## 2.4.0 · 3 Dec 2026
 
 ### New
