@@ -2,6 +2,15 @@
 
 Newest version first. Bump `APP_VER` in `index.html` and the cache name in `sw.js` together on every release, then add a block here.
 
+## 2.3.2 · 3 Dec 2026
+
+### Improved
+- Calendar "All" month view is calmer: one net amount per day, a thin purple bar for busy days, ★ for achievements and a dot for bills due. Tints and extra dots stay in the Income, Expenses and Work filters.
+- Quick add without an amount: tap **Next** to finish in the form with your note and a guessed category.
+
+### Repo
+- Removed unused files (old zips, MindStrike audio, images and rules). Added `firestore.rules` for KiraVault (each user reads and writes only their own data).
+
 ## 2.3.1 · 2 Dec 2026
 
 ### Fixed

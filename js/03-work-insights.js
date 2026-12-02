@@ -108,7 +108,7 @@ V.cal=()=>{const y=cd.getFullYear(),m=cd.getMonth(),f=(new Date(y,m,1).getDay()+
   if(A||cf=='Income'){S.tx.filter(x=>x.date==k&&x.type=='income').forEach(x=>o.push({c:'green',ty:'Income',t:x.desc||x.cat||'Income',s:'Received',r:'+'+F(x.amt)}));S.ex.filter(x=>x.dt==k).forEach(x=>o.push({c:'teal',ty:'Income',t:x.project||x.client||x.src,s:'Expected',r:'+'+F(x.amt),a:`recv(${x.id})`}));riOcc(62).filter(x=>x.date==k).forEach(x=>o.push({c:'teal',ty:'Income',t:x.title,s:'Expected, monthly',r:'+'+F(x.amt),a:`riRecv(${x.r.id},'${x.ym}')`}))}
   if(A||cf=='Expenses')S.tx.filter(x=>x.date==k&&(x.type=='expense'||x.type=='saving')).forEach(x=>o.push({c:'red',ty:'Expenses',t:x.desc||x.cat||'Expense',s:x.cat||x.acc,r:'−'+F(x.amt)}));return o};
  let c='';for(let i=0;i<f;i++)c+='<div></div>';const MT=calMonth(ym),wk=cf=='Work'||cf=='Bills';
- for(let d=1;d<=n;d++){const k=`${ym}-${String(d).padStart(2,'0')}`,s=typeof calWL=='function'?calWL(k).s:L(k)[0],dots=[...new Set(ev(k).map(x=>DCL[x.c]))].slice(0,4),hv=calHeat(k,MT),bg=k==sd?'var(--accent)':wk?(s<=0?'':`color-mix(in srgb,var(--accent) ${s<.5?8:s<1?16:26}%,transparent)`):hv;
+ for(let d=1;d<=n;d++){const k=`${ym}-${String(d).padStart(2,'0')}`,s=typeof calWL=='function'?calWL(k).s:L(k)[0],dots=cf=='All'?(S.cm.some(c=>c.st=='pending'&&c.due==k)?['amber']:[]):[...new Set(ev(k).map(x=>DCL[x.c]))].slice(0,4),hv=cf=='All'?'':calHeat(k,MT),bg=k==sd?'var(--accent)':wk?(s<=0?'':`color-mix(in srgb,var(--accent) ${s<.5?8:s<1?16:26}%,transparent)`):hv;
   const da=calAmt(k),we=(f+d-1)%7>=5;c+=`<div class="dy${we?' we':''}${k==t?' tdy':''}" onclick="sd='${k}';render()" style="${bg?'background:'+bg+';':''}${k==sd?'color:#fff;':''}${k==t&&k!=sd?'border-color:var(--accent);':''}"><b>${d}</b>${da?da.map(a=>`<small class=dam style="color:${k==sd?'#fff':a[1]}">${a[0]}</small>`).join(''):''}<span class=dd>${dots.map(x=>`<i style="background:${k==sd?'#fff':'var(--'+x+')'}"></i>`).join('')}</span>${typeof calMarks=='function'?calMarks(k):''}</div>`}
  const[s0_,ps]=L(sd),s=typeof calWL=='function'?calWL(sd).s:s0_,lv=s<=0?'Free':s<.5?'Light':s<1?'Moderate':s<1.5?'Heavy':'Overloaded',es=ev(sd),lab=new Date(sd+'T00:00').toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long'});
  return`<div class=pg><div><h1>Calendar</h1></div><div style="display:flex;gap:6px;align-items:center"><button class=s onclick="cd=new Date(${y},${m-1},1);render()">‹</button><button class=s onclick="cd=new Date(${y},${m+1},1);render()">›</button><button class="s p" onclick="cd=new Date();sd=td();render()">Today</button></div></div>
@@ -313,7 +313,8 @@ const ask2=ask;ask=function(t,f,ok){ask2(t,f,ok);const sl=document.querySelector
 /* v57: calendar amounts: spending per day (income when the Income filter is on); one-offs left out */
 function calAmt(k){const D=S.tx.filter(x=>x.date==k),inn=D.filter(x=>x.type=='income').reduce((u,x)=>u+x.amt,0),out=D.filter(x=>x.type=='expense'&&!x.oo).reduce((u,x)=>u+x.amt,0),
  bil=S.cm.filter(c=>c.st=='pending'&&c.due==k).reduce((u,c)=>u+rem(c),0),o=[];
- if((cf=='All'||cf=='Income')&&inn)o.push(['+'+sh(inn),'var(--green)']);
+ if(cf=='All'){const n=inn-out;return n?[[(n>0?'+':'−')+sh(Math.abs(n)),n>0?'var(--green)':'var(--red)']]:null}
+ if(cf=='Income'&&inn)o.push(['+'+sh(inn),'var(--green)']);
  if((cf=='All'||cf=='Expenses')&&out)o.push(['−'+sh(out),'var(--red)']);
  if((cf=='All'||cf=='Bills')&&bil&&o.length<2)o.push([sh(bil)+' due','#D97706']);
  return o.length?o:null}

@@ -23,7 +23,7 @@ function calAch(){const o={},add=(d,x)=>{if(d)(o[d]=o[d]||[]).push(x)};
 let caCache=null,caKey='';const calA=k=>{const key=S.tx.length+'|'+S.pr.length+'|'+S.cm.length+'|'+(S.gl||[]).map(g=>g.saved).join();if(!caCache||caKey!=key){caCache=calAch();caKey=key}return caCache[k]||[]};
 /* marks inside a month cell */
 function calMarks(k){const w=calWL(k).s,A=calA(k),ach=A.some(x=>x.k=='ach'),nw=A.some(x=>x.k=='new');
- return`${w>0&&cf!='Income'&&cf!='Expenses'?`<i class=dwl style="width:${w<.5?40:w<1?70:100}%;opacity:${w<.5?.55:w<1?.8:1}"></i>`:''}${ach?'<em class=dach>★</em>':''}${nw&&!ach?'<em class=dnew>+</em>':''}`}
+ return`${w>0&&cf!='Income'&&cf!='Expenses'?`<i class=dwl style="width:${w<.5?30:w<1?45:60}%;opacity:${w<.5?.55:w<1?.8:1}"></i>`:''}${ach?'<em class=dach>★</em>':''}${nw&&!ach&&cf!='All'?'<em class=dnew>+</em>':''}`}
 /* header with the view switch */
 function calNav(d){if(calV=='y')cd=new Date(cd.getFullYear()+d,cd.getMonth(),1);else if(calV=='w'){sd=addD(sd,7*d);const x=new Date(sd+'T00:00');cd=new Date(x.getFullYear(),x.getMonth(),1)}else cd=new Date(cd.getFullYear(),cd.getMonth()+d,1);render()}
 function calTop(){return`<div class=pg><div><h1>Calendar</h1></div><div style="display:flex;gap:6px;align-items:center"><button class=s aria-label=Previous onclick="calNav(-1)">‹</button><button class=s aria-label=Next onclick="calNav(1)">›</button><button class="s p" onclick="cd=new Date();sd=td();render()">Today</button></div></div>
@@ -50,4 +50,5 @@ function calLegend(){return`<div class=clg><small><i style="background:var(--gre
  let h=vc0();h=h.replace(/^<div class=pg>[\s\S]*?Today<\/button><\/div><\/div>/,calTop());
  /* achievements for the chosen day go at the top of the day panel */
  const A=calA(sd);if(A.length)h=h.replace(/(<div class=card><b style="font-size:16px">[^<]*<\/b><br><small>Workload:[\s\S]*?<\/small>)/,`$1<div class=dachl>${A.map(a=>`<div class="${a.k}">${a.k=='ach'?ic('trophy'):ic('plus')}<span>${E(a.t)}</span></div>`).join('')}</div>`);
+ if(cf=='All')return h.replace(/<div class=clg>[\s\S]*?<\/div><\/div>/,'<div class=clg><small><b style="color:var(--green)">+</b>/<b style="color:var(--red)">−</b> Net for the day</small><small><i style="background:var(--amber)"></i>Bill due</small><small><i class=wkl2></i>Busy with work</small><small><em class=dach style="position:static">★</em>Achievement</small></div></div>');
  return h.replace(/<div class=clg>[\s\S]*?<\/div><\/div>/,m=>m.replace(/<\/div><\/div>$/,'<small><em class=dach style="position:static">★</em>Achievement</small><small><i class=wkl2></i>Busy with work</small></div></div>'))}}

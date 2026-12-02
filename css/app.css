@@ -649,3 +649,4 @@ nav{z-index:8}
 .wch{font-size:12px;padding:3px 8px;border-radius:999px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wch.pu{background:color-mix(in srgb,var(--pu) 12%,transparent);color:var(--pu)}.wch.am{background:color-mix(in srgb,#F5A524 15%,transparent);color:#B7791F}
 .wch.ach{background:color-mix(in srgb,#F5A524 15%,transparent);color:#B7791F;font-weight:700}.wch.new{background:color-mix(in srgb,var(--pu) 12%,transparent);color:var(--pu);font-weight:700}
+.dy .dwl{height:3px!important;max-width:60%;bottom:3px;border-radius:2px}

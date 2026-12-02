@@ -3,7 +3,7 @@
    Your data is kept in one document per user (users/<uid>). Changes upload 4 s after a save; other devices pull every 90 s,
    when the app comes back to the front, and when you pull down to sync. Conflicts ask which copy to keep.
    Loaded in order by index.html; all files share one global scope. Do not reorder. */
-const APP_VER='2.3.1'; /* bump on every release, together with the cache name in sw.js */
+const APP_VER='2.3.2'; /* bump on every release, together with the cache name in sw.js */
 /* ===== v57: Cloud sync (Firebase Auth + Firestore, free Spark plan) ===== */
 const KV_FB={apiKey:'AIzaSyBAr0oInyy_a3tltNVBKAyTu7Laiv7Fjdk',authDomain:'kiravaultwebapp.firebaseapp.com',projectId:'kiravaultwebapp',appId:'1:421723327110:web:62caecadd2daf20cf99f07'}, /* paste your Firebase web app config here once, then re-publish */
  SYM='kiravault.sync.meta',SYC='kiravault.sync.cfg',SYB='kiravault.web.before-sync',FBV='10.14.1';

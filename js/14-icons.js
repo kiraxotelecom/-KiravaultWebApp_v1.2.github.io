@@ -3,7 +3,7 @@
    2. Category icons (CATI) use them; custom categories get a matching icon by name, or a tag.
    3. Quick add, redesigned: live preview of what will be added, example chips, recent entries, shortcuts.
    Loaded in order by index.html; all files share one global scope. Do not reorder. */
-function ic(n,c){return`<svg class="ic${c?' '+c:''}" aria-hidden="true"><use href="icons.svg?v=231i#${n}"/></svg>`}
+function ic(n,c){return`<svg class="ic${c?' '+c:''}" aria-hidden="true"><use href="icons.svg?v=232b#${n}"/></svg>`}
 Object.assign(CATI,{Food:ic('food'),Rent:ic('home'),Bills:ic('bill'),Internet:ic('wifi'),Transport:ic('moto'),Shopping:ic('bag'),Entertainment:ic('film'),Work:ic('brief'),
  Equipment:ic('camera'),Health:ic('health'),Education:ic('school'),Family:ic('family'),Subscription:ic('repeat'),Charges:ic('bank'),Others:ic('dots'),Savings:ic('vault'),Debt:ic('debt'),Business:ic('store'),Gift:ic('gift'),
  Salary:ic('brief'),Freelance:ic('camera'),Allowance:ic('wallet'),'Per Diem':ic('travel'),Refund:ic('repeat'),Other:ic('dots')});
@@ -20,7 +20,7 @@ function qaPrev(){const t=($('#qa-t')||{}).value||'',el=$('#qa-p'),btn=$('#qa-ad
  if(!v){el.innerHTML=`<small>Type it like a text: <b>what</b>, <b>how much</b> and <b>how you paid</b>. You will check the details before it is saved.</small>`;btn.disabled=true;return}
  const day=d=>d==td()?'Today':d==addD(td(),-1)?'Yesterday':fm(d);
  if(smsLike(v)){const p=smsParse(v);btn.disabled=!p.amt;el.innerHTML=p.amt?card(ic(p.type=='income'?'in':p.type=='transfer'?'transfer':'sms'),p.type=='income'?'green':p.type=='transfer'?'blue':'red',E(p.desc||'Mobile money message'),`${E(p.type)} · ${E(p.acc||'Mobile Money')}${p.date?' · '+day(p.date):''}`,`${p.type=='income'?'+':p.type=='transfer'?'':'−'}${F(p.amt)}`,`Mobile money message${p.fee?` · fee ${F(p.fee)}`:''}${p.ref&&S.tx.some(x=>x.ref==p.ref)?' · <b class=r>already logged</b>':''}`):`<small class=a>That looks like a mobile money message, but there is no amount in it.</small>`;return}
- const P=qkP(v);if(!P){el.innerHTML=`<small class=a>Add an amount, like <b>${xa(15e3)}</b> or <b>${xa(15e5)}</b>.</small>`;btn.disabled=true;return}btn.disabled=false;
+ const P=qkP(v);if(!P){const G=qkP(v+' 1')||{};el.innerHTML=`<small>No amount yet. Type it (like <b>${xa(15e3)}</b>), or tap <b>Next</b> to finish in the form${G.cat?` as <b>${E(G.cat)}</b>`:''}.</small>`;btn.disabled=false;btn.textContent='Next';return}btn.disabled=false;btn.textContent='Add';
  const inc=P.type=='income';el.innerHTML=card(inc?ic('in'):(CATI[P.cat]||ic('tag')),inc?'green':'red',E(P.desc||P.cat),`${E(P.cat||'')} · ${E(P.acc||'Cash')} · ${day(P.date)}`,`${inc?'+':'−'}${F(P.amt)}`,P.acc?'':'No account mentioned, so Cash is used. Add “momo” or “bank” to change it.')}
 function quickAdd(){const d=$('#dlg'),R=qaRecent(),EX=[`lunch ${xa(15e3)} cash`,`boda ${xa(5e3)}`,`airtime ${xa(2e3)} momo`,`salary ${xa(15e5)} bank`];
  const chip=(l,js,ico)=>`<button type=button class=qac onclick="${js}">${ico?ic(ico):''}${l}</button>`;
@@ -31,5 +31,5 @@ function quickAdd(){const d=$('#dlg'),R=qaRecent(),EX=[`lunch ${xa(15e3)} cash`,
  ${R.length?`<small style="display:block;margin:14px 0 6px"><b>Again</b></small><div class=qacs>${R.map(t=>chip(`${E(t.desc)} · ${sh(t.amt)}`,`qaFill('${(t.desc+' '+sh(t.amt).toLowerCase()+(t.acc=='Mobile Money'?' momo':' '+t.acc.toLowerCase())).replace(/'/g,"\\'").replace(/"/g,'')}')`,null)).join('')}</div>`:''}
  <small style="display:block;margin:14px 0 6px"><b>Or open a form</b></small><div class=qas>${[['plusminus','Expense / income','txForm()'],['transfer','Transfer','xfer()'],['bill','Bill','addC()'],['folder','Project','projForm()']].map(([i,l,j])=>`<button type=button onclick="dlg.close();${j}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
  </div><div class=row><button type=button onclick=dlg.close()>Cancel</button><button class=p id=qa-add disabled>Add</button></div></form>`;
- const fm_=d.querySelector('form'),ta=$('#qa-t');fm_.onsubmit=e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;d.close();smsLike(t)?smsFlow(t):qk({t:{value:t}})};
+ const fm_=d.querySelector('form'),ta=$('#qa-t');fm_.onsubmit=e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;d.close();if(smsLike(t))return smsFlow(t);if(!qkP(t)){const G=qkP(t+' 1')||{};return txForm({type:G.type=='income'?'income':'expense',acc:G.acc||'Cash',cat:G.cat,desc:t.replace(/^(when|went|i went)\s+/i,'').replace(/^\w/,c=>c.toUpperCase())})}qk({t:{value:t}})};
  qaPrev();d.showModal();setTimeout(()=>ta.focus(),60)}
