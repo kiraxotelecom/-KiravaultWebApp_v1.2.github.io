@@ -3,7 +3,7 @@
    Your data is kept in one document per user (users/<uid>). Changes upload 4 s after a save; other devices pull every 90 s,
    when the app comes back to the front, and when you pull down to sync. Conflicts ask which copy to keep.
    Loaded in order by index.html; all files share one global scope. Do not reorder. */
-const APP_VER='2.4.1'; /* bump on every release, together with the cache name in sw.js */
+const APP_VER='2.4.2'; /* bump on every release, together with the cache name in sw.js */
 /* ===== v57: Cloud sync (Firebase Auth + Firestore, free Spark plan) ===== */
 const KV_FB={apiKey:'AIzaSyBAr0oInyy_a3tltNVBKAyTu7Laiv7Fjdk',authDomain:'kiravaultwebapp.firebaseapp.com',projectId:'kiravaultwebapp',appId:'1:421723327110:web:62caecadd2daf20cf99f07'}, /* paste your Firebase web app config here once, then re-publish */
  SYM='kiravault.sync.meta',SYC='kiravault.sync.cfg',SYB='kiravault.web.before-sync',FBV='10.14.1';
@@ -186,7 +186,7 @@ function syMerge(C,cts){const B0=(()=>{try{return JSON.parse(localStorage.getIte
    if(!bx&&cx&&J(cx)!==J(lx)&&(hasB||(key=='tx'?(lx.amt!==cx.amt||lx.date!==cx.date||lx.type!==cx.type):(lx.title||lx.name)!==(cx.title||cx.name)))){const nid=next++;(remap[key]=remap[key]||{})[id]=nid;o.push({...lx,id:nid});o.push(cx);seen.add(id);continue}/* both added the same id */
    if(!cx){if(bx&&J(bx)===J(lx))continue;o.push(lx);seen.add(id);continue}/* no base yet: same id = same record *//* cloud deleted it: drop unless changed here */
    seen.add(id);const lc=bx?J(lx)!==J(bx):true,cc=bx?J(cx)!==J(bx):true;
-   if(lc&&cc&&J(lx)!==J(cx)){stats.n++;o.push(newer=='c'?cx:lx)}else o.push(lc?lx:cx)}
+   if(lc&&cc&&J(lx)!==J(cx)){stats.n++;o.push(syJoin(key,newer=='c'?cx:lx,newer=='c'?lx:cx))}else o.push(lc?lx:cx)}
   for(const [id,cx] of c){if(seen.has(id))continue;const bx=b.get(id);if(bx&&!l.has(id)&&J(bx)===J(cx))continue;/* deleted here, untouched in cloud */o.push(cx)}
   return o};
  ['tx','cm','pr','gl','gd','ri','ex','adj'].forEach(k=>{if(L[k]||C[k])out[k]=merge(k)});
@@ -199,4 +199,18 @@ function syMerge(C,cts){const B0=(()=>{try{return JSON.parse(localStorage.getIte
  const bs=B.set||{},ls=L.set||{},cs=C.set||{},set={...cs};Object.keys(ls).forEach(k=>{if(J(ls[k])!==J(bs[k]))set[k]=ls[k]});out.set=set;
  /* other top-level values: take the side that changed */
  Object.keys(C).forEach(k=>{if(['tx','cm','pr','gl','gd','ri','ex','adj','acc','set','n'].includes(k))return;if(J(L[k])===J(B[k]))out[k]=C[k]});
- out.n=next;return{S:out,n:stats.n}}
+ out.n=next;syRepair(out);return{S:out,n:stats.n}}
+
+/* ===== 2.4.2: combine an item changed on both devices, and repair records from transactions =====
+   Payments, tasks and pending savings are combined by id; money already paid or saved never goes down. */
+function syJoin(key,a,b){const o=JSON.parse(JSON.stringify(a)),U=(x,y)=>{const m=new Map((x||[]).map(i=>[i.id,i]));(y||[]).forEach(i=>{if(!m.has(i.id))m.set(i.id,i);else if(i.d&&!m.get(i.id).d)m.set(i.id,i)});return[...m.values()]};
+ if(key=='pr'){o.pay=U(a.pay,b.pay);o.tk=U(a.tk,b.tk);o.pg=Math.max(a.pg||0,b.pg||0);if(DONE.includes(b.st)&&!DONE.includes(a.st)){o.st=b.st;if(b.cd)o.cd=b.cd}}
+ if(key=='gl'){o.saved=Math.max(a.saved||0,b.saved||0);o.pd=U(a.pd,b.pd)}
+ if(key=='cm'){o.paid=Math.max(a.paid||0,b.paid||0);if(a.st=='paid'||b.st=='paid')o.st='paid'}
+ return o}
+/* transactions are the record of what happened: make projects, goals and bills agree with them (only ever adds) */
+function syRepair(D){let n=0;const T=D.tx||[];
+ T.forEach(t=>{if(t.type=='income'&&t.pid!=null&&t.pp!=null){const p=(D.pr||[]).find(x=>x.id==t.pid);if(p&&!(p.pay||[]).some(x=>x.id==t.pp)){(p.pay=p.pay||[]).push({id:t.pp,amt:t.amt,date:t.date});p.pay.sort((x,y)=>x.date<y.date?-1:1);n++}}});
+ (D.gl||[]).forEach(g=>{const s=T.filter(t=>t.gid==g.id&&t.type=='saving').reduce((a,t)=>a+t.amt,0);if(s>(g.saved||0)+.5){g.saved=s;n++}});
+ (D.cm||[]).forEach(c=>{const s=T.filter(t=>t.cid==c.id&&(t.type=='expense'||t.type=='saving')).reduce((a,t)=>a+t.amt,0);if(s>(c.paid||0)+.5){c.paid=s;n++}if(c.st!='paid'&&c.amt>0&&(c.paid||0)>=c.amt-.5){c.st='paid';n++}});
+ return n}

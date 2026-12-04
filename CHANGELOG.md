@@ -2,6 +2,12 @@
 
 Newest version first. Bump `APP_VER` in `index.html` and the cache name in `sw.js` together on every release, then add a block here.
 
+## 2.4.2 · 5 Dec 2026
+
+### Fixed
+- Records damaged by an early merge are repaired from your transactions when the app opens: missing project payments (e.g. FAWE & Mastercard showing as still owed), goal savings (Canon R) and paid bills shown as unpaid. A note says when something was fixed.
+- Merging an item changed on two devices now combines its payments, tasks and pending savings, and never lowers money already paid or saved.
+
 ## 2.4.1 · 3 Dec 2026
 
 ### Fixed

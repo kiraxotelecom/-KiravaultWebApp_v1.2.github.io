@@ -53,3 +53,6 @@ function aMore(l){const has=re=>re.test(l),tot=S.acc.reduce((a,x)=>a+x.b,0),e=me
  if(has(/\b(how am i doing|how are my finances|how is my money|money summary|financial summary|^summary$|^overview$|am i (ok|okay|fine|doing well|broke)|my finances|financial status)\b/)){const s=sm(),m=mtot(ym0(0)).t,i=m.filter(t=>t.type=='income').reduce((a,t)=>a+t.amt,0),o=m.filter(t=>t.type=='expense').reduce((a,t)=>a+t.amt,0);
   return`${s.safe>0?'You are doing okay.':'Things are tight right now.'} You have ${aU(tot)} across your accounts and ${aU(s.safe)} is safe to spend.\n`+(i||o?`This month you received ${aU(i)} and spent ${aU(o)}${i?`, keeping ${Math.max(0,Math.round((i-o)/i*100))}% of it`:''}.`:'Nothing is logged for this month yet.')+(s.short>0?` Your bills are ${aU(s.short)} more than your money, so hold off on extra spending.`:'')}
  return null}
+
+/* 2.4.2: repair records damaged by an early merge (payments, goal savings, paid bills) from the transactions */
+{try{if(typeof syRepair=='function'&&syRepair(S)){save();setTimeout(()=>{try{showOk('Fixed some records using your transactions')}catch(e){}},1500)}}catch(e){}}
